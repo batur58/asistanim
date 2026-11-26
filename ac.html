@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asistanım</title>
+<meta name="theme-color" content="#ff5a36">
+<link rel="manifest" href="ac.webmanifest">
+<link rel="icon" href="logo192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asistanım">
+<style>
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;font:16px/1.5 system-ui,sans-serif;background:light-dark(#fff,#121014);color:light-dark(#17141a,#f3eef6);padding:24px}
+main{max-width:420px;width:100%;text-align:center}
+img{width:96px;height:96px;border-radius:26px}
+h1{font-size:32px;margin:14px 0 4px}
+p{color:light-dark(#6b6475,#a69cb3);margin:0 0 18px}
+a.go,button{display:block;width:100%;background:#ff5a36;color:#fff;border:0;border-radius:14px;padding:14px;font:700 17px system-ui,sans-serif;text-decoration:none;margin:10px 0;cursor:pointer}
+button.alt{background:none;color:inherit;border:2px solid light-dark(#e6e1ee,#2f2838)}
+ol{text-align:left;color:light-dark(#6b6475,#a69cb3);padding-left:1.2em;font-size:15px}
+.hide{display:none}
+small{color:light-dark(#6b6475,#a69cb3)}
+</style>
+</head>
+<body>
+<main>
+  <img src="logo192.png" alt="">
+  <h1>Asistanım</h1>
+  <p id="msg">Yapımcı: <b>Batur</b></p>
+  <a class="go" id="go" href="https://claude.ai/artifact/NQjDofKvsqHwq8CWqtf3qw">Asistanım'ı aç</a>
+  <div id="installBox">
+    <button class="alt hide" id="installBtn">Ana ekrana ekle</button>
+    <ol id="howto">
+      <li>Chrome'da sağ üstteki <b>⋮</b> menüsüne dokun.</li>
+      <li><b>Ana ekrana ekle</b> ya da <b>Uygulamayı yükle</b>'yi seç.</li>
+      <li>Ana ekranda <b>Asistanım</b> simgesi çıkar; dokununca doğrudan açılır.</li>
+    </ol>
+  </div>
+  <small>Asistanım'ı kullanmak için Claude hesabınla giriş yapmış olman gerekir.</small>
+</main>
+<script>
+{
+const URL_='https://claude.ai/artifact/NQjDofKvsqHwq8CWqtf3qw';
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+if(standalone){
+  // Ana ekrandaki simgeden açıldı: doğrudan Asistanım'a git
+  document.getElementById('msg').textContent='Açılıyor…';
+  document.getElementById('installBox').classList.add('hide');
+  location.replace(URL_);
+}
+let ev=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;document.getElementById('installBtn').classList.remove('hide')});
+document.getElementById('installBtn').onclick=async()=>{if(!ev)return;ev.prompt();try{await ev.userChoice}catch(e){}ev=null;document.getElementById('installBtn').classList.add('hide')};
+}
+</script>
+</body>
+</html>
