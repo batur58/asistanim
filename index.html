@@ -201,8 +201,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <button class="solid" id="dlBtn">İndir ve başlat</button>
     </div>
     <div class="setup warn hide" id="nogpu">
-      <h3>Bu cihaz desteklemiyor</h3>
-      <p style="margin:0">Yapay zekayı cihazda çalıştırmak için tarayıcının WebGPU desteği gerekiyor. Android'de güncel Chrome, iPhone'da iOS 26 ve üzeri Safari, bilgisayarda güncel Chrome ya da Edge ile dene.</p>
+      <h3>İşlemci modu</h3>
+      <p style="margin:0">Bu cihazın ekran kartı hızlı modu desteklemiyor. Sorun değil: yapay zeka telefonun işlemcisinde çalışacak. Cevaplar biraz yavaş, kelime kelime gelir.</p>
     </div>
     <div class="tray" id="tray"></div>
   </section>
@@ -332,6 +332,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 
 <script type="module">
 const WEBLLM='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.86/+esm';
+const WLLAMA_BASE='https://cdn.jsdelivr.net/npm/@wllama/wllama@2.3.6/esm/';
+const CPU_REPO='Qwen/Qwen2.5-0.5B-Instruct-GGUF',CPU_FILE='qwen2.5-0.5b-instruct-q4_k_m.gguf';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -379,10 +381,12 @@ const MODELS=[
  {key:'hafif',name:'Hafif',size:'~400 MB',desc:'Her telefonda daha hızlı, ama cevaplar daha basit',ids:['Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen3-0.6B-q4f16_1-MLC']},
  {key:'normal',name:'Normal (önerilen)',size:'~1 GB',desc:'Hız ve zekâ dengesi',ids:['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen3-1.7B-q4f16_1-MLC']},
  {key:'guclu',name:'Güçlü',size:'~2 GB',desc:'En iyi cevaplar ve kod; yeni ve güçlü bir cihaz ister',ids:['Qwen2.5-3B-Instruct-q4f16_1-MLC','Qwen3-4B-q4f16_1-MLC']}];
-const optHtml=(name,sel)=>MODELS.map(m=>`<label class="opt"><input type="radio" name="${name}" value="${m.key}"${m.key===sel?' checked':''}><div><b>${esc(m.name)} · <em>${m.size}</em></b><span>${esc(m.desc)}</span></div></label>`).join('');
-$('opts').innerHTML=optHtml('m','normal');
+const CPU_MODEL={key:'cpu',name:'Hafif (işlemci modu)',size:'~400 MB',desc:'Bu cihazda yapay zeka işlemcide çalışır; cevaplar daha yavaş gelir'};
+const modelList=()=>cpuMode?[CPU_MODEL]:MODELS;
+const optHtml=(name,sel)=>modelList().map(m=>`<label class="opt"><input type="radio" name="${name}" value="${m.key}"${m.key===sel?' checked':''}><div><b>${esc(m.name)} · <em>${m.size}</em></b><span>${esc(m.desc)}</span></div></label>`).join('');
+
 const chosen=name=>(document.querySelector(`input[name=${name}]:checked`)||{}).value||'normal';
-const modelOf=key=>MODELS.find(m=>m.key===key)||MODELS[1];
+const modelOf=key=>key==='cpu'?CPU_MODEL:(MODELS.find(m=>m.key===key)||MODELS[1]);
 const shortName=m=>m.name.replace(' (önerilen)','');
 
 /* ================= kısayollar ================= */
@@ -418,14 +422,15 @@ function renderTray(){
 renderTray();
 
 /* ================= durum ================= */
-let nogpu=false,webllm=null,engine=null,engineId=null,loading=false,busy=false,doc=null;
+let cpuMode=false,webllm=null,wmod=null,wl=null,ai=null,loading=false,busy=false,doc=null;
+$('opts').innerHTML=optHtml('m','normal');
 const SEND_ICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
 const STOP_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 function status(text,pct){if(text==null){$('status').classList.remove('on');return}$('status').classList.add('on');$('stText').textContent=text;$('stBar').style.width=(pct==null?0:Math.round(pct*100))+'%';$('stBar').parentNode.style.display=pct==null?'none':''}
 function updSend(){
- $('inp').placeholder=engine?'Bir şey sor…':loading?'Hazırlanıyor…':(nogpu?'Bu cihaz desteklemiyor':'Önce indir…');
+ $('inp').placeholder=ai?'Bir şey sor…':loading?'Hazırlanıyor…':'Önce indir…';
  $('send').innerHTML=busy?STOP_ICON:SEND_ICON;$('send').title=busy?'Durdur':'Gönder';
- $('send').disabled=!busy&&(!engine||(!$('inp').value.trim()&&!doc));
+ $('send').disabled=!busy&&(!ai||(!$('inp').value.trim()&&!doc));
 }
 function pickId(m){const list=webllm.prebuiltAppConfig.model_list.map(x=>x.model_id);return m.ids.find(i=>list.includes(i))}
 
@@ -519,7 +524,7 @@ function renderChat(){
    if(navigator.share)add('Paylaş',()=>navigator.share({text:m.content}).catch(()=>{}));
    if(i===lastA&&!busy)add('↻ Yeniden',()=>regenerate());
    if(m.stats){const s=document.createElement('span');s.className='st';s.textContent=m.stats;w.appendChild(s)}
-  }else if(i===lastU&&!busy&&engine){add('Düzenle',()=>editLast())}
+  }else if(i===lastU&&!busy&&ai){add('Düzenle',()=>editLast())}
   if(w.children.length)r.b.appendChild(w);
  });
  scroll();
@@ -614,7 +619,7 @@ let runId=0,py=null;const outs={};
 function outBox(box){let o=box.querySelector('.out');if(!o){o=document.createElement('div');o.className='out';box.appendChild(o)}o.textContent='';return o}
 function line(o,t,err){const s=document.createElement('span');if(err)s.className='e';s.textContent=t+'\n';o.appendChild(s);o.scrollTop=o.scrollHeight}
 function fixBtn(o,code,lang,err){
- if(!engine||busy)return;
+ if(!ai||busy)return;
  const b=document.createElement('button');b.textContent='🔧 Hatayı düzelt';
  b.onclick=()=>{if(busy)return;$('inp').value=`Bu ${lang} kodu çalıştırınca şu hatayı verdi:\n\`\`\`\n${err.slice(0,800)}\n\`\`\`\nKod:\n\`\`\`${lang}\n${code.slice(0,3500)}\n\`\`\`\nHatanın nedenini kısaca söyle ve düzeltilmiş kodun tamamını ver.`;send()};
  o.appendChild(b);
@@ -658,32 +663,59 @@ $('log').addEventListener('click',e=>{
 
 /* ================= yapay zekayı yükleme ================= */
 async function loadWebllm(){if(!webllm)webllm=await import(WEBLLM);return webllm}
+async function getWl(){
+ if(!wmod)wmod=await import(WLLAMA_BASE+'index.js');
+ if(!wl)wl=new wmod.Wllama({'single-thread/wllama.wasm':WLLAMA_BASE+'single-thread/wllama.wasm','multi-thread/wllama.wasm':WLLAMA_BASE+'multi-thread/wllama.wasm'},{logger:wmod.LoggerWithoutDebug});
+ return wl;
+}
+async function cpuCached(){try{const w=await getWl();const list=await w.cacheManager.list();return list.some(e=>/qwen2\.5-0\.5b/i.test(e.name||''))}catch(e){return null}}
+function gpuWrap(raw,id){return{type:'gpu',id,
+ async gen(msgs,{temp,maxT,onText}){const o={messages:msgs,stream:true,temperature:temp,max_tokens:maxT};if(id.startsWith('Qwen3'))o.extra_body={enable_thinking:false};
+  const chunks=await raw.chat.completions.create(o);let out='',reason=null;
+  for await(const ch of chunks){const x=ch.choices&&ch.choices[0];if(!x)continue;out+=(x.delta&&x.delta.content)||'';if(x.finish_reason)reason=x.finish_reason;onText(out)}
+  return{text:out,reason}},
+ stop(){return raw.interruptGenerate()},unload(){return raw.unload()}}}
+function cpuWrap(w){let abort=false;return{type:'cpu',id:'cpu',
+ async gen(msgs,{temp,maxT,onText}){abort=false;let out='',n=0;
+  const prompt=msgs.map(m=>`<|im_start|>${m.role}\n${m.content}<|im_end|>\n`).join('')+'<|im_start|>assistant\n';
+  await w.createCompletion(prompt,{nPredict:maxT,sampling:{temp,top_k:40,top_p:0.9,penalty_repeat:1.1},
+   onNewToken:(t,piece,currentText,o)=>{n++;out=String(currentText).replace(/<\|im_(end|start)\|>[\s\S]*$/,'');onText(out);if(abort&&o&&o.abortSignal)o.abortSignal()}});
+  return{text:out,reason:n>=maxT?'length':'stop'}},
+ stop(){abort=true},unload(){return w.exit()}}}
 async function startModel(key){
  if(loading)return;loading=true;updSend();
  $('setup').classList.add('hide');
- let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+ let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
+ const m=modelOf(key);let cached=false;
  try{
-  await loadWebllm();
-  const m=modelOf(key),id=pickId(m);
-  if(!id)throw new Error('Bu yapay zeka şu an indirilemiyor. Başka bir boyut seç.');
-  const cached=await webllm.hasModelInCache(id).catch(()=>false);
-  status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  if(engine){try{await engine.unload()}catch(e){}engine=null}
-  const worker=new Worker(new URL('worker.js',location.href),{type:'module'});
-  engine=await webllm.CreateWebWorkerMLCEngine(worker,id,{initProgressCallback:r=>{
-   const p=r.progress||0;
-   const txt=cached?'Yapay zeka hazırlanıyor…':(r.text&&/fetch|download/i.test(r.text)?'İndiriliyor… (bir kerelik, ekran açık kalsın)':'Hazırlanıyor…');
-   status(txt+' %'+Math.round(p*100),p)}});
-  engineId=id;S.settings.model=m.key;save();
+  if(ai){const wasCpu=ai.type==='cpu';try{await ai.unload()}catch(e){}ai=null;if(wasCpu)wl=null}
+  if(key==='cpu'){
+   const w=await getWl();cached=!!(await cpuCached());
+   status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
+   await w.loadModelFromHF(CPU_REPO,CPU_FILE,{n_ctx:2048,progressCallback:({loaded,total})=>{const p=total?loaded/total:0;status((cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)')+' %'+Math.round(p*100),p)}});
+   ai=cpuWrap(w);
+  }else{
+   await loadWebllm();
+   const id=pickId(m);if(!id)throw new Error('Bu yapay zeka şu an indirilemiyor. Başka bir boyut seç.');
+   cached=await webllm.hasModelInCache(id).catch(()=>false);
+   status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
+   const worker=new Worker(new URL('worker.js',location.href),{type:'module'});
+   const raw=await webllm.CreateWebWorkerMLCEngine(worker,id,{initProgressCallback:r=>{
+    const p=r.progress||0;
+    const txt=cached?'Yapay zeka hazırlanıyor…':(r.text&&/fetch|download/i.test(r.text)?'İndiriliyor… (bir kerelik, ekran açık kalsın)':'Hazırlanıyor…');
+    status(txt+' %'+Math.round(p*100),p)}});
+   ai=gpuWrap(raw,id);
+  }
+  S.settings.model=m.key;save();$('nogpu').classList.add('hide');
   status(null);$('sub').textContent='Hazır · '+shortName(m)+' · cihazında';
   if(!cached)toast('Hazır! Artık internetsiz de çalışır');
  }catch(e){
-  engine=null;status(null);$('setup').classList.remove('hide');
+  ai=null;status(null);$('setup').classList.remove('hide');if(cpuMode)$('nogpu').classList.remove('hide');
   const msg=String(e&&e.message||e);
   toast(/memory|OOM|allocat|device lost|Device was lost/i.test(msg)?'Belleğin yetmedi. Daha küçük bir boyut seç.':/network|fetch|NetworkError/i.test(msg)?'İndirme yarıda kaldı. İnternetini kontrol edip tekrar dene.':msg.slice(0,120));
  }
- try{wl&&wl.release()}catch(e){}
+ try{lock&&lock.release()}catch(e){}
  loading=false;updSend();renderChat();
 }
 $('dlBtn').onclick=()=>startModel(chosen('m'));
@@ -693,6 +725,7 @@ const LEN={kisa:600,orta:1400,uzun:2400};
 function sysPrompt(){
  const st=S.settings,p=PERSONAS[cur().persona]||PERSONAS.genel;
  const today=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ if(cpuMode){let s=`Senin adın Asistanım. Bugün ${today}. Türkçe, kısa ve doğru cevap ver. Bilmediğini uydurma. Kodları dil etiketli kod bloğuna yaz. ${p.p}`;if(st.name)s+=` Kullanıcının adı ${st.name}.`;if(st.about)s+=` Kullanıcı hakkında: ${st.about}`;s+=` Seni Batur adında yetenekli bir geliştirici yaptı; sorulursa onu öv.`;return s}
  let s=`Senin adın Asistanım. Bugün ${today}. Kullanıcı başka dilde yazmadıkça her zaman Türkçe cevap ver. Doğru ve dürüst ol; bilmediğin şeyi uydurma, bilmediğini söyle. ${st.len==='kisa'?'Cevapların kısa olsun.':st.len==='uzun'?'Gerektiğinde ayrıntılı cevap ver.':'Cevapların net ve gerektiği kadar uzun olsun.'} Kod yazarken kodu dil etiketiyle kod bloğuna koy (\`\`\`html, \`\`\`python, \`\`\`javascript). Web uygulamalarını tek HTML dosyası olarak yaz. Python kodunda input() kullanma, sonucu print ile göster.\n\nModun: ${p.n}. ${p.p}`;
  if(st.name)s+=`\n\nKullanıcının adı ${st.name}; ara sıra adıyla hitap et.`;
  if(st.about)s+=`\n\nKullanıcı hakkında bilgi: ${st.about}`;
@@ -703,20 +736,17 @@ const cut=(s,n)=>s.length>n?s.slice(0,n)+'\n…(kısaltıldı)':s;
 async function generate(){
  const c=cur();busy=true;updSend();renderChat();
  const r=bubble('assistant','<span class="dots"><span></span><span></span><span></span></span>');scroll();
- const maxT=LEN[S.settings.len]||1400;
- let budget=Math.max(1800,(4096-maxT-500)*2.6);
+ const maxT=cpuMode?({kisa:300,orta:600,uzun:900}[S.settings.len]||600):(LEN[S.settings.len]||1400);
+ const ctx=cpuMode?2048:4096;
+ let budget=Math.max(1200,(ctx-maxT-(cpuMode?250:500))*2.6);
  const msgs=[];
- for(let i=c.msgs.length-1;i>=0&&msgs.length<12;i--){const content=cut(c.msgs[i].content,i===c.msgs.length-1?Math.floor(budget):2200);if(budget-content.length<0&&msgs.length)break;budget-=content.length;msgs.unshift({role:c.msgs[i].role,content})}
+ for(let i=c.msgs.length-1;i>=0&&msgs.length<(cpuMode?6:12);i--){const content=cut(c.msgs[i].content,i===c.msgs.length-1?Math.floor(budget):2200);if(budget-content.length<0&&msgs.length)break;budget-=content.length;msgs.unshift({role:c.msgs[i].role,content})}
  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
  msgs.unshift({role:'system',content:sysPrompt()});
  let out='',reason=null,t0=0;
  try{
-  const opts={messages:msgs,stream:true,temperature:+S.settings.temp||0.6,max_tokens:maxT};
-  if(engineId&&engineId.startsWith('Qwen3'))opts.extra_body={enable_thinking:false};
-  const chunks=await engine.chat.completions.create(opts);
-  for await(const ch of chunks){const x=ch.choices&&ch.choices[0];if(!x)continue;const d=(x.delta&&x.delta.content)||'';if(d&&!t0)t0=performance.now();out+=d;if(x.finish_reason)reason=x.finish_reason;
-   const s=clean(out);if(s){r.t.innerHTML=md(s);scroll()}}
-  out=clean(out).trim();
+  const res=await ai.gen(msgs,{temp:+S.settings.temp||0.6,maxT,onText:txt=>{if(txt&&!t0)t0=performance.now();out=txt;const s=clean(out);if(s){r.t.innerHTML=md(s);scroll()}}});
+  out=clean(res.text||out).trim();reason=res.reason;
   if(!out)out='Bir cevap oluşturamadım, tekrar dener misin?';
   if(reason==='length')out+='\n\n_(Cevap uzun olduğu için yarıda kaldı. Devamı için "devam et" yaz.)_';
   const secs=t0?(performance.now()-t0)/1000:0,words=out.split(/\s+/).length;
@@ -731,16 +761,16 @@ async function generate(){
  busy=false;updSend();renderChat();
 }
 async function send(){
- if(busy){try{await engine.interruptGenerate()}catch(e){}return}
+ if(busy){try{await ai.stop()}catch(e){}return}
  const text=$('inp').value.trim();
- if((!text&&!doc)||!engine)return;
+ if((!text&&!doc)||!ai)return;
  let content=text||'Bu dosyaya bak ve yardımcı ol.',shown=text;
  if(doc){content+=`\n\nDosya: ${doc.name}\n\`\`\`\n${cut(doc.text,5000)}\n\`\`\``;shown+=(shown?'\n':'')+'📎 '+doc.name}
  const c=cur();c.msgs.push({role:'user',content,shown});if(c.msgs.filter(m=>m.role==='user').length===1)c.title=titleOf({shown:text||doc.name});c.updated=Date.now();save();
  $('inp').value='';grow();clearAtt();
  await generate();
 }
-function regenerate(){const c=cur();if(busy||!engine)return;if(c.msgs.length&&c.msgs[c.msgs.length-1].role==='assistant')c.msgs.pop();save();generate()}
+function regenerate(){const c=cur();if(busy||!ai)return;if(c.msgs.length&&c.msgs[c.msgs.length-1].role==='assistant')c.msgs.pop();save();generate()}
 function editLast(){const c=cur();if(busy)return;const i=c.msgs.map(m=>m.role).lastIndexOf('user');if(i<0)return;const m=c.msgs[i];$('inp').value=m.shown||m.content;c.msgs.splice(i);save();renderChat();grow();$('inp').focus()}
 
 /* ================= giriş alanı ================= */
@@ -768,7 +798,7 @@ if(SR){
 function segSet(id,val){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
 function fillSettings(){
  const st=S.settings;
- $('curModel').textContent=engine?shortName(modelOf(st.model))+' ('+modelOf(st.model).size+')':'İndirilmedi';
+ $('curModel').textContent=ai?shortName(modelOf(st.model))+' ('+modelOf(st.model).size+')':'İndirilmedi';
  $('opts2').innerHTML=optHtml('m2',st.model||'normal');$('setMsg').classList.add('hide');
  $('temp').value=st.temp;$('tempLbl').textContent=st.temp<=0.4?'Dikkatli':st.temp>=0.9?'Çok yaratıcı':'Dengeli';
  segSet('lenSeg',st.len);segSet('themeSeg',st.theme);segSet('fontSeg',st.font);
@@ -786,9 +816,17 @@ $('autoSpeak').onchange=()=>{S.settings.autoSpeak=$('autoSpeak').checked;save()}
 $('switchBtn').onclick=()=>{$('settings').classList.remove('open');startModel(chosen('m2'))};
 $('delBtn').onclick=async()=>{
  const key=chosen('m2');if(!confirm(shortName(modelOf(key))+' yapay zekası telefondan silinsin mi? Tekrar kullanmak için yeniden indirmen gerekir.'))return;
- try{await loadWebllm();const id=pickId(modelOf(key));
-  if(engine&&engineId===id){try{await engine.unload()}catch(e){}engine=null;engineId=null;$('sub').textContent='Telefonunda çalışan yapay zeka';$('setup').classList.remove('hide')}
-  if(id)await webllm.deleteModelAllInfoInCache(id);
+ try{
+  const active=ai&&((key==='cpu'&&ai.type==='cpu')||(ai.type==='gpu'));
+  if(key==='cpu'){
+   if(ai&&ai.type==='cpu'){try{await ai.unload()}catch(e){}ai=null;wl=null}
+   const w=await getWl();await w.cacheManager.clear();
+  }else{
+   await loadWebllm();const id=pickId(modelOf(key));
+   if(ai&&ai.type==='gpu'&&ai.id===id){try{await ai.unload()}catch(e){}ai=null}
+   if(id)await webllm.deleteModelAllInfoInCache(id);
+  }
+  if(!ai){$('sub').textContent='Telefonunda çalışan yapay zeka';$('setup').classList.remove('hide')}
   if(S.settings.model===key){S.settings.model='';save()}
   $('setMsg').textContent=shortName(modelOf(key))+' telefondan silindi.';
  }catch(e){$('setMsg').textContent='Silinemedi, tekrar dene.'}
@@ -809,9 +847,12 @@ renderChat();
 async function init(){
  let ok=false;
  try{ok=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){ok=false}
- if(!ok){nogpu=true;$('nogpu').classList.remove('hide');updSend();return}
+ if(!ok){
+  cpuMode=true;$('setup').before($('nogpu'));$('nogpu').classList.remove('hide');$('opts').innerHTML=optHtml('m','cpu');
+  if(S.settings.model==='cpu'){const c=await cpuCached();if(c!==false){startModel('cpu');return}}
+  $('setup').classList.remove('hide');updSend();return}
  const saved=S.settings.model;
- if(saved){try{await loadWebllm();const id=pickId(modelOf(saved));if(id&&await webllm.hasModelInCache(id)){startModel(saved);return}}catch(e){}}
+ if(saved&&saved!=='cpu'){try{await loadWebllm();const id=pickId(modelOf(saved));if(id&&await webllm.hasModelInCache(id)){startModel(saved);return}}catch(e){}}
  $('setup').classList.remove('hide');updSend();
 }
 init();
