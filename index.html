@@ -57,6 +57,9 @@ main{flex:1;overflow-y:auto}
 .opt span{font-size:13px;color:var(--mut)}
 .opt em{font-style:normal;font-weight:700;color:var(--ink);white-space:nowrap}
 .warn{border-left:3px solid var(--acc)}
+.dlerr{margin-top:14px;border:2px solid #e5484d;border-radius:14px;padding:12px;background:var(--bg)}
+.dlerr b{color:#e5484d}.dlerr p{margin:6px 0;color:var(--ink);font-size:14px}
+.dlerr pre{white-space:pre-wrap;word-break:break-word;font:12px/1.45 ui-monospace,Menlo,monospace;background:var(--soft);padding:8px;border-radius:8px;margin:0 0 8px;color:var(--mut)}
 .tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
 .chip{position:relative;text-align:left;background:var(--soft);border:1px solid transparent;border-radius:16px;padding:14px;color:var(--ink);cursor:pointer;font:inherit;display:flex;gap:12px;align-items:flex-start;min-height:44px}
 .chip:hover{border-color:var(--acc)}
@@ -199,6 +202,7 @@ input[type=range]{width:100%;accent-color:var(--acc)}
       <p>Bir kez inecek, sonra hep telefonunda kalacak. <b>Wi-Fi önerilir.</b></p>
       <div class="opts" id="opts"></div>
       <button class="solid" id="dlBtn">İndir ve başlat</button>
+      <div class="dlerr hide" id="dlErr"><b>İndirme olmadı 😕</b><p id="dlErrMsg"></p><pre id="dlErrInfo"></pre><button class="ghost" id="dlErrCopy">Hatayı kopyala</button></div>
     </div>
     <div class="setup warn hide" id="nogpu">
       <h3>İşlemci modu</h3>
@@ -682,9 +686,22 @@ function cpuWrap(w){let abort=false;return{type:'cpu',id:'cpu',
    onNewToken:(t,piece,currentText,o)=>{n++;out=String(currentText).replace(/<\|im_(end|start)\|>[\s\S]*$/,'');onText(out);if(abort&&o&&o.abortSignal)o.abortSignal()}});
   return{text:out,reason:n>=maxT?'length':'stop'}},
  stop(){abort=true},unload(){return w.exit()}}}
+let lastPct=0;
+async function showDlErr(e,key,pct){
+ const msg=String(e&&(e.message||e.name)||e||'Bilinmeyen hata');
+ const nice=/quota|QuotaExceeded|space|storage/i.test(msg)?'Telefonunda yeterli boş yer yok. En az 1 GB yer açıp tekrar dene.'
+  :/memory|OOM|allocat|RangeError|Out of bounds/i.test(msg)?'Telefonun belleği yetmedi. Arka plandaki uygulamaları kapatıp tekrar dene.'
+  :/fetch|network|NetworkError|Load failed|ERR_|404|403|CORS/i.test(msg)?'Dosya indirilemedi. İnternet bağlantını kontrol et ya da başka bir Wi-Fi / mobil veri dene.'
+  :/import|module|Failed to resolve|dynamically imported/i.test(msg)?'Yapay zeka kütüphanesi yüklenemedi. Sayfayı yenileyip tekrar dene.'
+  :'Beklenmeyen bir hata oldu. Aşağıdaki bilgilerin ekran görüntüsünü Batur\'a gönder.';
+ let st='';try{const q=await navigator.storage.estimate();st=Math.round((q.quota-q.usage)/1e6)+' MB boş'}catch(x){st='?'}
+ const info=[`Hata: ${msg.slice(0,300)}`,`Tür: ${e&&e.name||'-'}`,`Mod: ${key}`,`İlerleme: %${Math.round(pct*100)}`,`Bellek: ${navigator.deviceMemory||'?'} GB`,`Depolama: ${st}`,`WebGPU: ${cpuMode?('gpu' in navigator?'var ama kullanılamıyor':'yok'):'çalışıyor'}`,`Tarayıcı: ${navigator.userAgent.slice(0,160)}`].join('\n');
+ $('dlErrMsg').textContent=nice;$('dlErrInfo').textContent=info;$('dlErr').classList.remove('hide');
+ $('dlErrCopy').onclick=()=>copy(info,$('dlErrCopy'));
+}
 async function startModel(key){
- if(loading)return;loading=true;updSend();
- $('setup').classList.add('hide');
+ if(loading)return;loading=true;updSend();lastPct=0;
+ $('setup').classList.add('hide');$('dlErr').classList.add('hide');
  let lock=null;try{lock=await navigator.wakeLock.request('screen')}catch(e){}
  const m=modelOf(key);let cached=false;
  try{
@@ -693,7 +710,7 @@ async function startModel(key){
   if(key==='cpu'){
    const w=await getWl();cached=!!(await cpuCached());
    status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
-   await w.loadModelFromHF(CPU_REPO,CPU_FILE,{n_ctx:2048,progressCallback:({loaded,total})=>{const p=total?loaded/total:0;status((cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)')+' %'+Math.round(p*100),p)}});
+   await w.loadModelFromHF(CPU_REPO,CPU_FILE,{n_ctx:2048,progressCallback:({loaded,total})=>{const p=total?loaded/total:0;lastPct=p;status((cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)')+' %'+Math.round(p*100),p)}});
    ai=cpuWrap(w);
   }else{
    await loadWebllm();
@@ -702,7 +719,7 @@ async function startModel(key){
    status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
    const worker=new Worker(new URL('worker.js',location.href),{type:'module'});
    const raw=await webllm.CreateWebWorkerMLCEngine(worker,id,{initProgressCallback:r=>{
-    const p=r.progress||0;
+    const p=r.progress||0;lastPct=p;
     const txt=cached?'Yapay zeka hazırlanıyor…':(r.text&&/fetch|download/i.test(r.text)?'İndiriliyor… (bir kerelik, ekran açık kalsın)':'Hazırlanıyor…');
     status(txt+' %'+Math.round(p*100),p)}});
    ai=gpuWrap(raw,id);
@@ -713,6 +730,7 @@ async function startModel(key){
  }catch(e){
   ai=null;status(null);$('setup').classList.remove('hide');if(cpuMode)$('nogpu').classList.remove('hide');
   const msg=String(e&&e.message||e);
+  showDlErr(e,key,lastPct);
   toast(/memory|OOM|allocat|device lost|Device was lost/i.test(msg)?'Belleğin yetmedi. Daha küçük bir boyut seç.':/network|fetch|NetworkError/i.test(msg)?'İndirme yarıda kaldı. İnternetini kontrol edip tekrar dene.':msg.slice(0,120));
  }
  try{lock&&lock.release()}catch(e){}
