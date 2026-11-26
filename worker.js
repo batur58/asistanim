@@ -1,0 +1,4 @@
+// Yapay zeka bu ayrı iş parçacığında çalışır; böylece cevap üretilirken ekran donmaz.
+import { WebWorkerMLCEngineHandler } from "https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.86/+esm";
+const handler = new WebWorkerMLCEngineHandler();
+self.onmessage = (msg) => handler.onmessage(msg);

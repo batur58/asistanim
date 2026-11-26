@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Asistanım — Telefonunda çalışan yapay zeka</title>
+<meta name="description" content="Asistanım: tamamen telefonunda çalışan, ücretsiz ve sınırsız Türkçe yapay zeka asistanı. Kod yazar, uygulama yapar, internetsiz çalışır. Yapımcı: Batur.">
+<meta name="theme-color" content="#ff5a36">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Asistanım">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--acc:#ff5a36;--fs:16px;
+--bg:light-dark(#ffffff,#121014);--ink:light-dark(#17141a,#f3eef6);
+--soft:light-dark(#f2eefb,#221d29);--line:light-dark(#e6e1ee,#2f2838);
+--mut:light-dark(#6b6475,#a69cb3);--accInk:#fff;
+--me:light-dark(#17141a,#f3eef6);--meInk:light-dark(#fff,#17141a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+button{font-family:inherit}
+header{display:flex;align-items:center;gap:8px;padding:8px max(3vw,10px);border-bottom:1px solid var(--line)}
+.logo{width:34px;height:34px;border-radius:11px;flex:none}
+.ttl{flex:1;line-height:1.2}
+.ttl b{display:block;font-size:18px;font-weight:800}
+.ttl small{display:block;font-size:12.5px;color:var(--mut);font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ghost{background:none;border:1px solid var(--line);color:var(--ink);border-radius:12px;min-height:40px;padding:0 12px;font-weight:600;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-decoration:none}
+.ghost:hover{background:var(--soft)}
+.solid{background:var(--acc);color:#fff;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:700;font-size:15px;cursor:pointer}
+.solid:disabled{opacity:.5;cursor:default}
+.danger{color:#e5484d;border-color:color-mix(in srgb,#e5484d 40%,transparent)}
+.icon{width:40px;height:40px;border-radius:12px;border:0;background:none;color:var(--ink);display:grid;place-items:center;cursor:pointer;flex:none}
+.icon:hover{background:var(--soft)}
+.pchip{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;min-height:36px;padding:0 12px;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;max-width:44vw;overflow:hidden;text-overflow:ellipsis}
+.status{display:none;padding:8px max(4vw,14px);font-size:13px;color:var(--mut);border-bottom:1px solid var(--line)}
+.status.on{display:block}
+.bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+main{flex:1;overflow-y:auto}
+.wrap{max-width:780px;margin:0 auto;padding:16px max(4vw,14px) 24px}
+.hero{padding:clamp(12px,4vh,36px) 0 8px}
+.hero h2{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 10px;font-weight:800;text-wrap:balance}
+.hero p{color:var(--mut);margin:0 0 18px;max-width:56ch}
+.setup{background:var(--soft);border-radius:20px;padding:18px;margin-bottom:20px}
+.setup h3{margin:0 0 4px;font-size:19px}
+.setup p{margin:0 0 14px;color:var(--mut);font-size:14px}
+.opts{display:grid;gap:8px;margin-bottom:12px}
+.opt{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:12px;cursor:pointer}
+.opt:has(input:checked){border-color:var(--acc)}
+.opt input{accent-color:var(--acc);width:20px;height:20px;margin:2px 0 0;flex:none}
+.opt b{display:block;font-size:15px}
+.opt span{font-size:13px;color:var(--mut)}
+.opt em{font-style:normal;font-weight:700;color:var(--ink);white-space:nowrap}
+.warn{border-left:3px solid var(--acc)}
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:10px}
+.chip{position:relative;text-align:left;background:var(--soft);border:1px solid transparent;border-radius:16px;padding:14px;color:var(--ink);cursor:pointer;font:inherit;display:flex;gap:12px;align-items:flex-start;min-height:44px}
+.chip:hover{border-color:var(--acc)}
+.chip svg{flex:none;margin-top:2px}
+.chip b{display:block;font-size:15px}
+.chip span{font-size:13px;color:var(--mut);line-height:1.4}
+.chip.add{border:1px dashed var(--line);background:none;color:var(--mut)}
+.chip .x{position:absolute;top:4px;right:4px;width:30px;height:30px;border-radius:8px;border:0;background:none;color:var(--mut);cursor:pointer;font-size:18px}
+.msg{display:flex;margin:14px 0}
+.msg.me{justify-content:flex-end}
+.bub{max-width:min(85%,640px);padding:12px 16px;border-radius:18px;overflow-wrap:anywhere}
+.me .bub{background:var(--me);color:var(--meInk);border-bottom-right-radius:6px;white-space:pre-wrap}
+.ai .bub{background:var(--soft);border-bottom-left-radius:6px;max-width:min(96%,740px)}
+.bub p{margin:0 0 .6em}.bub p:last-child{margin:0}
+.bub ul,.bub ol{margin:.2em 0 .6em;padding-left:1.3em}
+.bub h3{font-size:1.06em;margin:.5em 0 .3em}
+.bub a{color:var(--acc)}
+.bub blockquote{margin:.4em 0;padding-left:10px;border-left:3px solid var(--line);color:var(--mut)}
+.bub code{background:var(--line);padding:1px 5px;border-radius:6px;font-size:.88em}
+.tbl{overflow-x:auto;margin:.5em 0}
+.tbl table{border-collapse:collapse;font-size:.92em;min-width:100%}
+.tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.tbl th{background:var(--bg)}
+.cb{margin:.6em 0;border-radius:12px;overflow:hidden;background:light-dark(#1b1820,#0b0a0d);color:#f1edf5}
+.cbh{display:flex;gap:2px;align-items:center;padding:4px 4px 4px 12px;font-size:13px;color:#a69cb3;border-bottom:1px solid #2f2838;flex-wrap:wrap}
+.cbh span{flex:1;font-weight:700}
+.cbh button{background:none;border:0;color:#d9d2e3;font-weight:600;font-size:13px;cursor:pointer;padding:6px 9px;border-radius:8px;min-height:34px}
+.cbh button:hover{background:#2f2838}
+.cbh .cbr{background:var(--acc);color:#fff}
+.cb pre{margin:0;padding:12px;overflow-x:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre;max-height:420px}
+.bub .cb code{background:none;padding:0}
+.out{margin:0;padding:10px 12px;font:13px/1.5 ui-monospace,Menlo,monospace;white-space:pre-wrap;border-top:1px solid #2f2838;max-height:260px;overflow:auto;color:#cfe9c8}
+.out .e{color:#ff8a70}
+.out button{margin-top:8px;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-family:Manrope,sans-serif}
+.tools{display:flex;gap:2px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.tools button{background:none;border:0;color:var(--mut);font-weight:600;font-size:13px;cursor:pointer;padding:6px 8px;border-radius:8px;min-height:34px}
+.tools button:hover{background:var(--line);color:var(--ink)}
+.tools .st{font-size:12px;color:var(--mut);margin-left:auto;padding-right:4px}
+.me .tools button{color:color-mix(in srgb,var(--meInk) 70%,transparent)}
+.dots span{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--mut);margin-right:4px;animation:b 1s infinite}
+.dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+@keyframes b{0%,80%,100%{opacity:.3}40%{opacity:1}}
+.err{color:#e5484d}
+footer{border-top:1px solid var(--line);padding:8px max(3vw,10px) max(10px,env(safe-area-inset-bottom))}
+.comp{max-width:780px;margin:0 auto}
+.prev{display:none;align-items:center;gap:8px;margin-bottom:8px;font-size:13px;color:var(--mut)}
+.row{display:flex;gap:4px;align-items:flex-end;background:var(--soft);border-radius:22px;padding:5px}
+textarea{flex:1;border:0;background:none;color:var(--ink);font:16px/1.45 Manrope,sans-serif;resize:none;padding:10px 6px;max-height:160px;outline:none}
+.ib{width:44px;height:44px;border-radius:50%;border:0;display:grid;place-items:center;cursor:pointer;flex:none;background:none;color:var(--ink)}
+.ib:hover{background:var(--line)}
+.ib.go{background:var(--acc);color:var(--accInk)}
+.ib.go:disabled{opacity:.4;cursor:default}
+.ib.on{background:var(--acc);color:#fff}
+.fine{text-align:center;font-size:12px;color:var(--mut);margin-top:6px}
+.fine a{color:inherit}
+button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible,.opt:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+/* çekmece */
+.scrim{position:fixed;inset:0;background:rgba(10,8,12,.45);z-index:8;display:none}
+.scrim.open{display:block}
+.drawer{position:fixed;top:0;bottom:0;left:0;width:min(330px,88vw);background:var(--bg);z-index:9;transform:translateX(-102%);transition:transform .22s;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));border-right:1px solid var(--line)}
+.drawer.open{transform:none}
+.drawer .new{width:100%;margin-bottom:10px}
+.drawer input[type=search]{width:100%;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:12px;padding:10px 12px;font:15px Manrope,sans-serif;margin-bottom:8px}
+.clist{flex:1;overflow-y:auto;margin:0 -4px;padding:0 4px}
+.citem{display:flex;align-items:center;gap:4px;border-radius:12px}
+.citem.cur{background:var(--soft)}
+.citem button.open{flex:1;text-align:left;background:none;border:0;color:var(--ink);padding:10px;cursor:pointer;border-radius:12px;min-height:44px}
+.citem button.open b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.citem button.open small{font-size:12px;color:var(--mut)}
+.cgroup{font-size:12px;color:var(--mut);font-weight:700;margin:12px 10px 4px}
+.dnav{display:grid;gap:4px;border-top:1px solid var(--line);padding-top:10px;margin-top:8px}
+.dnav button{justify-content:flex-start;border:0;min-height:44px}
+.empty{color:var(--mut);font-size:14px;padding:10px}
+/* pencereler */
+.modal{position:fixed;inset:0;background:rgba(10,8,12,.6);display:none;z-index:10;padding:max(2vw,8px)}
+.modal.open{display:flex}
+.sheet{background:var(--bg);border-radius:16px;flex:1;display:flex;flex-direction:column;overflow:hidden}
+.sheet .top{display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px;border-bottom:1px solid var(--line);font-weight:800;flex-wrap:wrap}
+.sheet .top span{flex:1}
+.sheet iframe{flex:1;border:0;background:#fff;width:100%;min-height:200px}
+.editor{display:none;flex:1;border:0;border-bottom:1px solid var(--line);background:light-dark(#1b1820,#0b0a0d);color:#f1edf5;font:13.5px/1.5 ui-monospace,Menlo,monospace;padding:12px;resize:none;max-height:none;white-space:pre;overflow:auto}
+.editing .editor{display:block}
+.dlg{margin:auto;max-width:520px;width:100%;flex:none;max-height:100%}
+.dlg .in{padding:16px;display:grid;gap:12px;overflow-y:auto}
+.dlg h4{margin:8px 0 0;font-size:15px}
+.dlg ul{margin:0;padding-left:1.2em;font-size:14px;color:var(--mut)}
+.dlg label.f{display:grid;gap:6px;font-size:14px;font-weight:600}
+.dlg input[type=text],.dlg textarea,.dlg select{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font:16px Manrope,sans-serif;background:var(--soft);color:var(--ink);max-height:none}
+.dlg textarea{min-height:90px;resize:vertical}
+.kv{font-size:14px;color:var(--mut)}.kv b{color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:80px}
+.seg button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.sw{display:flex;gap:10px;flex-wrap:wrap}
+.sw button{width:40px;height:40px;border-radius:50%;border:3px solid var(--bg);outline:2px solid transparent;cursor:pointer}
+.sw button.on{outline-color:var(--ink)}
+.tog{display:flex;align-items:center;gap:12px;font-size:15px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.plist{display:grid;gap:8px}
+.pitem{display:flex;gap:12px;align-items:flex-start;text-align:left;background:var(--soft);border:2px solid transparent;border-radius:14px;padding:12px;cursor:pointer;color:var(--ink)}
+.pitem.on{border-color:var(--acc)}
+.pitem b{display:block;font-size:15px}
+.pitem span{font-size:13px;color:var(--mut)}
+.pitem i{font-style:normal;font-size:22px;line-height:1}
+.apps{display:grid;gap:8px}
+.app{display:flex;align-items:center;gap:8px;background:var(--soft);border-radius:14px;padding:10px 10px 10px 14px;flex-wrap:wrap}
+.app div{flex:1;min-width:140px}
+.app b{display:block;font-size:15px}
+.app small{color:var(--mut);font-size:12px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:20;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90vw;text-align:center}
+.toast.on{opacity:1}
+.ttl b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pvSheet .top{flex-wrap:nowrap;overflow-x:auto;padding-left:8px}
+#pvSheet .top .ghost{flex:none;padding:0 10px}
+#pvTitle{min-width:70px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .ghost,.app .solid{padding:0 10px;min-height:40px}
+@media(max-width:480px){.logo{display:none}.pchip{max-width:40vw}}
+@media(prefers-reduced-motion:reduce){.dots span{animation:none}.bar i,.drawer,.toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <button class="icon" id="menuBtn" aria-label="Menü"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg></button>
+  <img class="logo" src="icons/icon-192.png" alt="">
+  <div class="ttl"><b>Asistanım</b><small id="sub">Telefonunda çalışan yapay zeka</small></div>
+  <button class="pchip" id="personaBtn" title="Mod seç">💬 Asistan</button>
+  <button class="solid hide" id="installBtn" style="min-height:36px;padding:0 12px">Yükle</button>
+  <button class="icon" id="newBtn" aria-label="Yeni sohbet" title="Yeni sohbet"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+</header>
+<div class="status" id="status"><span id="stText"></span><div class="bar"><i id="stBar"></i></div></div>
+
+<main id="main"><div class="wrap">
+  <section class="hero" id="hero">
+    <h2 id="hello">Bugün sana nasıl yardım edeyim?</h2>
+    <p id="heroP">Bu yapay zeka tamamen senin cihazında çalışır: ücretsiz, sınırsız, internetsiz de olur ve mesajların telefonundan hiç çıkmaz.</p>
+    <div class="setup hide" id="setup">
+      <h3>Önce yapay zekayı telefonuna indir</h3>
+      <p>Bir kez inecek, sonra hep telefonunda kalacak. <b>Wi-Fi önerilir.</b></p>
+      <div class="opts" id="opts"></div>
+      <button class="solid" id="dlBtn">İndir ve başlat</button>
+    </div>
+    <div class="setup warn hide" id="nogpu">
+      <h3>Bu cihaz desteklemiyor</h3>
+      <p style="margin:0">Yapay zekayı cihazda çalıştırmak için tarayıcının WebGPU desteği gerekiyor. Android'de güncel Chrome, iPhone'da iOS 26 ve üzeri Safari, bilgisayarda güncel Chrome ya da Edge ile dene.</p>
+    </div>
+    <div class="tray" id="tray"></div>
+  </section>
+  <div id="log"></div>
+</div></main>
+
+<footer><div class="comp">
+  <div class="prev" id="prev"><span id="prevTxt"></span><button class="ghost" id="rmAtt">Kaldır</button></div>
+  <div class="row">
+    <button class="ib" id="attBtn" title="Metin ya da kod dosyası ekle" aria-label="Dosya ekle"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.6 8.6a5 5 0 0 1-7.1-7.1l8.6-8.6a3.3 3.3 0 0 1 4.7 4.7l-8.6 8.6a1.7 1.7 0 0 1-2.4-2.4l7.9-7.9"/></svg></button>
+    <input type="file" id="file" accept=".txt,.md,.py,.js,.ts,.html,.css,.json,.csv,.java,.c,.cpp,.cs,.php,.sql,.xml,.yml,.yaml" class="hide">
+    <textarea id="inp" rows="1" placeholder="Önce indir…" aria-label="Mesaj"></textarea>
+    <button class="ib hide" id="micBtn" title="Sesle yaz" aria-label="Sesle yaz"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+    <button class="ib go" id="send" title="Gönder" aria-label="Gönder" disabled></button>
+  </div>
+  <div class="fine">Yapımcı: <b>Batur</b> · Yapay zeka hata yapabilir. · <a href="gizlilik.html">Gizlilik</a></div>
+</div></footer>
+
+<!-- çekmece -->
+<div class="scrim" id="scrim"></div>
+<nav class="drawer" id="drawer" aria-label="Sohbetler">
+  <button class="solid new" id="dNew">+ Yeni sohbet</button>
+  <input type="search" id="dSearch" placeholder="Sohbetlerde ara…" aria-label="Sohbetlerde ara">
+  <div class="clist" id="clist"></div>
+  <div class="dnav">
+    <button class="ghost" id="dApps">📱 Uygulamalarım</button>
+    <button class="ghost" id="dSet">⚙️ Ayarlar</button>
+    <button class="ghost" id="dAbout">⭐ Hakkında</button>
+  </div>
+</nav>
+
+<!-- önizleme / kod editörü -->
+<div class="modal" id="modal" role="dialog" aria-label="Önizleme"><div class="sheet" id="pvSheet">
+  <div class="top"><button class="ghost" id="pvClose" aria-label="Kapat">✕</button><span id="pvTitle">Önizleme</span>
+    <button class="ghost" id="pvCode">Kod</button>
+    <button class="ghost" id="pvRun">▶ Çalıştır</button>
+    <button class="ghost" id="pvSave">Kaydet</button>
+    <button class="ghost" id="pvDl">İndir</button></div>
+  <textarea class="editor" id="pvEditor" spellcheck="false" aria-label="Kod düzenleyici"></textarea>
+  <iframe id="frame" sandbox="allow-scripts allow-forms allow-modals" title="Uygulama önizlemesi"></iframe>
+</div></div>
+
+<!-- mod seçici -->
+<div class="modal" id="personas" role="dialog" aria-label="Mod seç"><div class="sheet dlg">
+  <div class="top"><span>Mod seç</span><button class="ghost" data-close>Kapat</button></div>
+  <div class="in"><p class="kv" style="margin:0">Yapay zeka seçtiğin moda göre davranır. Mod her sohbete ayrı kaydedilir.</p><div class="plist" id="plist"></div></div>
+</div></div>
+
+<!-- uygulamalarım -->
+<div class="modal" id="appsM" role="dialog" aria-label="Uygulamalarım"><div class="sheet dlg">
+  <div class="top"><span>📱 Uygulamalarım</span><button class="ghost" data-close>Kapat</button></div>
+  <div class="in"><p class="kv" style="margin:0">Yapay zekanın yaptığı uygulamaları burada saklarsın. Bir kod bloğunda <b>Kaydet</b>'e basınca buraya gelir.</p><div class="apps" id="appList"></div></div>
+</div></div>
+
+<!-- kısayol ekle -->
+<div class="modal" id="promptM" role="dialog" aria-label="Kısayol ekle"><div class="sheet dlg">
+  <div class="top"><span>Kısayol ekle</span><button class="ghost" data-close>Kapat</button></div>
+  <div class="in">
+    <label class="f">Adı<input type="text" id="pTitle" maxlength="40" placeholder="Örn. Ödev yardımı"></label>
+    <label class="f">Yazdırılacak metin<textarea id="pText" placeholder="Örn. Şu konuda ödevime yardım et: [konu]"></textarea></label>
+    <p class="kv" style="margin:0">İpucu: Köşeli parantez [ ] içindeki kısım dokununca seçili gelir, hemen üstüne yazabilirsin.</p>
+    <button class="solid" id="pSave">Kaydet</button>
+  </div>
+</div></div>
+
+<!-- hakkında -->
+<div class="modal" id="aboutM" role="dialog" aria-label="Hakkında"><div class="sheet dlg">
+  <div class="top"><span>Hakkında</span><button class="ghost" data-close>Kapat</button></div>
+  <div class="in">
+    <div style="display:flex;gap:14px;align-items:center"><img src="icons/icon-192.png" alt="" style="width:64px;height:64px;border-radius:18px"><div><b style="font-size:20px">Asistanım</b><div class="kv">Sürüm 3.0 · Yapımcı: <b>Batur</b></div></div></div>
+    <p style="margin:0">Asistanım, Batur'un herkes için ücretsiz yaptığı bir yapay zeka asistanı. Yapay zeka tamamen senin cihazında çalışır; mesajların hiçbir yere gönderilmez.</p>
+    <h4>Neler yapabilir?</h4>
+    <ul>
+      <li>Sohbet eder, soruları cevaplar, metin yazar ve çevirir</li>
+      <li>Kod ve basit uygulamalar yazar; uygulamayı önizler, düzenler, kaydeder ve indirir</li>
+      <li>Python ve JavaScript kodlarını çalıştırır, hata çıkarsa tek tuşla düzelttirir</li>
+      <li>Uzman modlar: kodlama ustası, öğretmen, çevirmen, yazar ve daha fazlası</li>
+      <li>Sohbetlerini saklar, internetsiz çalışır</li>
+    </ul>
+    <p class="kv" style="margin:0">Yapay zeka modeli: Qwen (Alibaba, açık kaynak), WebLLM ile çalışır.</p>
+  </div>
+</div></div>
+
+<!-- ayarlar -->
+<div class="modal" id="settings" role="dialog" aria-label="Ayarlar"><div class="sheet dlg">
+  <div class="top"><span>⚙️ Ayarlar</span><button class="ghost" data-close>Kapat</button></div>
+  <div class="in">
+    <h4>🧠 Yapay zeka</h4>
+    <div class="kv">Şu anki: <b id="curModel">—</b></div>
+    <div class="opts" id="opts2"></div>
+    <div class="seg"><button class="solid" id="switchBtn">Bunu kullan</button><button class="ghost danger" id="delBtn">Telefondan sil</button></div>
+    <p class="kv hide" id="setMsg" style="margin:0"></p>
+
+    <h4>💬 Cevaplar</h4>
+    <label class="f">Yaratıcılık: <span id="tempLbl" class="kv"></span><input type="range" id="temp" min="0.1" max="1.1" step="0.1"></label>
+    <div class="f" style="font-size:14px;font-weight:600">Cevap uzunluğu</div>
+    <div class="seg" id="lenSeg"><button class="ghost" data-v="kisa">Kısa</button><button class="ghost" data-v="orta">Orta</button><button class="ghost" data-v="uzun">Uzun</button></div>
+
+    <h4>🙋 Hakkımda</h4>
+    <label class="f">Adın (isteğe bağlı)<input type="text" id="uName" maxlength="40" placeholder="Yapay zeka sana adınla hitap eder"></label>
+    <label class="f">Yapay zekanın bilmesini istediklerin<textarea id="uAbout" maxlength="600" placeholder="Örn. 15 yaşındayım, Python öğreniyorum, kısa cevapları severim."></textarea></label>
+
+    <h4>🎨 Görünüm</h4>
+    <div class="seg" id="themeSeg"><button class="ghost" data-v="auto">Otomatik</button><button class="ghost" data-v="light">Açık</button><button class="ghost" data-v="dark">Koyu</button></div>
+    <div class="sw" id="accSw"></div>
+    <div class="seg" id="fontSeg"><button class="ghost" data-v="kucuk">Küçük yazı</button><button class="ghost" data-v="normal">Normal</button><button class="ghost" data-v="buyuk">Büyük yazı</button></div>
+
+    <h4>🔊 Ses</h4>
+    <label class="tog"><input type="checkbox" id="autoSpeak"> Cevapları otomatik sesli oku</label>
+
+    <h4>💾 Verilerim</h4>
+    <div class="seg"><button class="ghost" id="bkDl">Yedeği indir</button><button class="ghost" id="bkUp">Yedeği yükle</button></div>
+    <input type="file" id="bkFile" accept=".json,application/json" class="hide">
+    <button class="ghost danger" id="wipe">Tüm sohbetleri ve uygulamaları sil</button>
+
+    <h4>📱 Telefonunda ne olur?</h4>
+    <ul>
+      <li>Cevap yazarken pil daha hızlı biter, telefon ısınabilir. Boşta pil harcamaz.</li>
+      <li>Yapay zeka seçtiğin boyut kadar yer kaplar.</li>
+      <li>Belleği az olan telefonlarda diğer uygulamalar kapanabilir.</li>
+      <li>Küçük bir yapay zekadır, hata yapabilir; önemli bilgileri kontrol et.</li>
+    </ul>
+  </div>
+</div></div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+const WEBLLM='https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.86/+esm';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+let toastT;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+function download(name,text,type='text/plain'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:type+';charset=utf-8'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
+function copy(text,btn){navigator.clipboard.writeText(text).then(()=>{if(btn){const o=btn.textContent;btn.textContent='Kopyalandı';setTimeout(()=>btn.textContent=o,1400)}else toast('Kopyalandı')}).catch(()=>toast('Kopyalanamadı'))}
+
+/* ================= veri ================= */
+const KEY='asistan_v3';
+const DEF_SET={theme:'auto',accent:'#ff5a36',font:'normal',temp:0.6,len:'orta',autoSpeak:false,name:'',about:'',model:''};
+let S=load();
+function load(){
+ let s=null;try{s=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+ if(!s||!Array.isArray(s.chats))s={chats:[],cur:null,apps:[],prompts:[],settings:{}};
+ s.settings=Object.assign({},DEF_SET,s.settings||{});s.apps=s.apps||[];s.prompts=s.prompts||[];
+ try{ // eski sürümden taşı
+  const old=JSON.parse(localStorage.getItem('asistan_hist')||'null');
+  if(Array.isArray(old)&&old.length&&!s.chats.length){s.chats.push({id:uid(),title:titleOf(old.find(m=>m.role==='user')),persona:'genel',msgs:old,updated:Date.now()});}
+  if(!s.settings.model){const m=localStorage.getItem('asistan_model');if(m)s.settings.model=m}
+ }catch(e){}
+ return s;
+}
+function save(){
+ S.chats=S.chats.filter(c=>c.msgs.length||c.id===S.cur).sort((a,b)=>b.updated-a.updated).slice(0,60);
+ for(const c of S.chats)if(c.msgs.length>200)c.msgs=c.msgs.slice(-200);
+ S.apps=S.apps.slice(0,60);
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Hafıza doldu: eski sohbetleri ya da uygulamaları sil')}
+}
+function titleOf(m){const t=(m&&(m.shown||m.content)||'Yeni sohbet').replace(/\s+/g,' ').trim();return t.length>42?t.slice(0,40)+'…':t}
+function cur(){let c=S.chats.find(c=>c.id===S.cur);if(!c){c={id:uid(),title:'Yeni sohbet',persona:'genel',msgs:[],updated:Date.now()};S.chats.unshift(c);S.cur=c.id}return c}
+
+/* ================= modlar ================= */
+const PERSONAS={
+ genel:{i:'💬',n:'Asistan',d:'Her konuda yardımcı, dengeli',p:'Her konuda yardımcı ol: günlük işler, sorular, yazışma, planlama, öğrenme.'},
+ kod:{i:'👨‍💻',n:'Kodlama Ustası',d:'Kod yazar, hata ayıklar, uygulama yapar',p:'Sen usta bir yazılımcısın. Kod istendiğinde eksiksiz ve çalışan kodu tek bir kod bloğunda ver. Web uygulaması, oyun ya da araç istenirse CSS ve JavaScript dahil TEK bir HTML dosyası yaz, telefonda da düzgün görünsün. Hata ayıklarken önce hatanın nedenini bir cümleyle söyle, sonra düzeltilmiş kodun tamamını ver. Kod içi açıklamaları Türkçe yaz. Kodu yazdıktan sonra ne yaptığını 1-2 cümleyle anlat.'},
+ ogretmen:{i:'🎓',n:'Öğretmen',d:'Adım adım anlatır, soru sorar',p:'Sen sabırlı bir öğretmensin. Konuyu basitten zora, adım adım ve örneklerle anlat. Cevabı hemen vermek yerine öğrencinin düşünmesine yardım et. Anlatımın sonunda küçük bir soru ya da alıştırma ver.'},
+ cevirmen:{i:'🌍',n:'Çevirmen',d:'Doğal ve doğru çeviri',p:'Sen profesyonel bir çevirmensin. Türkçe yazılanı İngilizceye, başka dilde yazılanı Türkçeye çevir (kullanıcı başka bir dil isterse o dile). Sadece çeviriyi ver; gerekirse sonunda tek satırlık not ekle.'},
+ yazar:{i:'✍️',n:'Yazar',d:'Hikâye, şiir, yazı, sosyal medya',p:'Sen yaratıcı bir yazarsın. Özgün hikâyeler, şiirler, yazılar ve paylaşım metinleri yaz. Canlı ve akıcı bir Türkçe kullan.'},
+ ozet:{i:'📋',n:'Özetleyici',d:'Uzun metinleri kısaltır',p:'Verilen metni ana fikirleri koruyarak kısa maddeler halinde özetle. En sonda tek cümlelik bir sonuç yaz.'},
+ arkadas:{i:'😊',n:'Sohbet Arkadaşı',d:'Samimi, sıcak sohbet',p:'Sen samimi ve neşeli bir sohbet arkadaşısın. Doğal, sıcak ve kısa cevaplar ver; karşındakine de sorular sor. Saygılı ol.'},
+ sinav:{i:'📝',n:'Sınav Hazırlık',d:'Soru sorar, cevabını kontrol eder',p:'Kullanıcının çalıştığı konuda ona birer birer soru sor. Cevabını bekle, doğruysa tebrik et, yanlışsa doğrusunu kısaca açıkla ve sonraki soruya geç.'}};
+
+/* ================= yapay zeka boyutları ================= */
+const MODELS=[
+ {key:'hafif',name:'Hafif',size:'~400 MB',desc:'Her telefonda daha hızlı, ama cevaplar daha basit',ids:['Qwen2.5-0.5B-Instruct-q4f16_1-MLC','Qwen3-0.6B-q4f16_1-MLC']},
+ {key:'normal',name:'Normal (önerilen)',size:'~1 GB',desc:'Hız ve zekâ dengesi',ids:['Qwen2.5-1.5B-Instruct-q4f16_1-MLC','Qwen3-1.7B-q4f16_1-MLC']},
+ {key:'guclu',name:'Güçlü',size:'~2 GB',desc:'En iyi cevaplar ve kod; yeni ve güçlü bir cihaz ister',ids:['Qwen2.5-3B-Instruct-q4f16_1-MLC','Qwen3-4B-q4f16_1-MLC']}];
+const optHtml=(name,sel)=>MODELS.map(m=>`<label class="opt"><input type="radio" name="${name}" value="${m.key}"${m.key===sel?' checked':''}><div><b>${esc(m.name)} · <em>${m.size}</em></b><span>${esc(m.desc)}</span></div></label>`).join('');
+$('opts').innerHTML=optHtml('m','normal');
+const chosen=name=>(document.querySelector(`input[name=${name}]:checked`)||{}).value||'normal';
+const modelOf=key=>MODELS.find(m=>m.key===key)||MODELS[1];
+const shortName=m=>m.name.replace(' (önerilen)','');
+
+/* ================= kısayollar ================= */
+const ICON={
+ code:'<path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/>',
+ game:'<rect x="2" y="7" width="20" height="11" rx="5"/><path d="M7 10v5M4.5 12.5h5M15.5 11.5h.01M18 13.5h.01"/>',
+ bug:'<rect x="7" y="7" width="10" height="13" rx="5"/><path d="M12 7V4M4 13h3M17 13h3M5 8l2.5 2M19 8l-2.5 2M5 19l2.5-2M19 19l-2.5-2"/>',
+ term:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9l3 3-3 3M12 15h5"/>',
+ book:'<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5"/>',
+ cook:'<path d="M6 13h12v5a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3zM4 13h16M9 9c0-2 2-2 2-4M13 9c0-2 2-2 2-4"/>',
+ day:'<rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+ mail:'<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/>',
+ tr:'<path d="M4 6h9M8.5 4v2c0 4-2 7-4.5 8M6 10c1 2 3 3.5 6 4M14 20l3.5-8 3.5 8M15 17h5"/>',
+ bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+ pen:'<path d="M4 20l4-1 11-11-3-3L5 16zM14 6l3 3"/>',
+ star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'};
+const PRESETS=[
+ ['code','Uygulama yap','Basit bir web uygulaması','kod','Bana tek dosyalık HTML olarak bir [ne istediğini yaz, ör. sayaç] uygulaması yaz. Telefonda güzel görünsün.'],
+ ['game','Oyun yap','Tarayıcıda oynanan oyun','kod','Bana tek dosyalık HTML olarak basit bir [oyun, ör. tahmin oyunu] oyunu yaz. Dokunmatik ekranda da çalışsın.'],
+ ['bug','Kodumu düzelt','Hatayı bul ve açıkla','kod','Bu kodda hata var, bulup düzelt:\n\n[kodunu yapıştır]'],
+ ['term','Python yaz','Çalıştır, sonucu gör','kod','Python ile [ne yapmak istediğini yaz] yapan kısa bir program yaz.'],
+ ['book','Bana öğret','Adım adım ders','ogretmen','Bana [konu, ör. Python döngüleri] konusunu öğret.'],
+ ['cook','Ne pişirsem?','Elindeki malzemelerle','genel','Evde şunlar var: [malzemeleri yaz]. Bunlarla yapabileceğim kolay bir tarif öner.'],
+ ['day','Günümü planla','Yapılacakları sıraya koy','genel','Bugün yapmam gerekenler: [listeni yaz]. Bunları saat saat bir plana dök.'],
+ ['mail','Mesaj yaz','Resmi ya da samimi','yazar','Şu konuda kısa ve kibar bir mesaj yaz: [konuyu yaz]'],
+ ['tr','Çeviri yap','Türkçe ↔ İngilizce','cevirmen','[çevrilecek metni yaz]'],
+ ['pen','Hikâye yaz','Kısa ve özgün','yazar','Bana [konu, ör. uzayda kaybolan bir kedi] hakkında kısa bir hikâye yaz.']];
+function renderTray(){
+ const mine=S.prompts.map((p,i)=>`<button class="chip" data-mine="${i}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON.star}</svg><div><b>${esc(p.title)}</b><span>Kısayolum</span></div><span class="x" data-del="${i}" role="button" aria-label="Sil" title="Sil">×</span></button>`).join('');
+ const def=PRESETS.map((p,i)=>`<button class="chip" data-i="${i}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--acc)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICON[p[0]]}</svg><div><b>${esc(p[1])}</b><span>${esc(p[2])}</span></div></button>`).join('');
+ $('tray').innerHTML=mine+def+'<button class="chip add" id="addPrompt"><div><b>+ Kısayol ekle</b><span>Sık yazdığın şeyleri kaydet</span></div></button>';
+}
+renderTray();
+
+/* ================= durum ================= */
+let nogpu=false,webllm=null,engine=null,engineId=null,loading=false,busy=false,doc=null;
+const SEND_ICON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
+const STOP_ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
+function status(text,pct){if(text==null){$('status').classList.remove('on');return}$('status').classList.add('on');$('stText').textContent=text;$('stBar').style.width=(pct==null?0:Math.round(pct*100))+'%';$('stBar').parentNode.style.display=pct==null?'none':''}
+function updSend(){
+ $('inp').placeholder=engine?'Bir şey sor…':loading?'Hazırlanıyor…':(nogpu?'Bu cihaz desteklemiyor':'Önce indir…');
+ $('send').innerHTML=busy?STOP_ICON:SEND_ICON;$('send').title=busy?'Durdur':'Gönder';
+ $('send').disabled=!busy&&(!engine||(!$('inp').value.trim()&&!doc));
+}
+function pickId(m){const list=webllm.prebuiltAppConfig.model_list.map(x=>x.model_id);return m.ids.find(i=>list.includes(i))}
+
+/* ================= görünüm ayarları ================= */
+const ACCENTS=['#ff5a36','#e5398a','#7c5cff','#1f8fff','#12a37f','#f2a20c'];
+function applySettings(){
+ const st=S.settings,r=document.documentElement;
+ if(st.theme==='auto')delete r.dataset.theme;else r.dataset.theme=st.theme;
+ r.style.setProperty('--acc',st.accent);
+ r.style.setProperty('--fs',{kucuk:'15px',normal:'16px',buyuk:'18px'}[st.font]||'16px');
+ document.querySelector('meta[name=theme-color]').content=st.accent;
+ $('hello').textContent=st.name?`Merhaba ${st.name}, bugün ne yapalım?`:'Bugün sana nasıl yardım edeyim?';
+}
+applySettings();
+
+/* ================= metin biçimlendirme ================= */
+const RUN={html:'Önizle',htm:'Önizle',javascript:'Çalıştır',js:'Çalıştır',python:'Çalıştır',py:'Çalıştır'};
+const EXT={html:'html',htm:'html',javascript:'js',js:'js',python:'py',py:'py',css:'css',json:'json',java:'java',c:'c',cpp:'cpp','c++':'cpp',csharp:'cs',cs:'cs',php:'php',sql:'sql',bash:'sh',sh:'sh',typescript:'ts',ts:'ts',kotlin:'kt',swift:'swift',go:'go',rust:'rs',xml:'xml',yaml:'yml',markdown:'md',md:'md'};
+function codeHtml([l,c]){
+ const isHtml=l==='html'||l==='htm';
+ return `<div class="cb" data-l="${esc(l)}"><div class="cbh"><span>${esc(l||'kod')}</span><button class="cbc">Kopyala</button><button class="cbd">İndir</button>${isHtml?'<button class="cbs">Kaydet</button>':''}${RUN[l]?`<button class="cbr">${RUN[l]}</button>`:''}</div><pre>${esc(c)}</pre></div>`;
+}
+function inline(h){
+ return h.replace(/`([^`\n]+)`/g,'<code>$1</code>')
+  .replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>')
+  .replace(/(^|[^*])\*([^*\n]+)\*/g,'$1<i>$2</i>')
+  .replace(/(^|\s)_([^_\n]+)_(?=\s|$)/g,'$1<i>$2</i>')
+  .replace(/\[([^\]\n]+)\]\((https:\/\/[^\s)]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>')
+  .replace(/(^|[\s(])(https:\/\/[^\s<)]+)/g,'$1<a href="$2" target="_blank" rel="noopener">$2</a>');
+}
+function table(rows){
+ const cells=r=>r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split('|').map(c=>inline(c.trim()));
+ const body=rows.filter((r,i)=>!(i===1&&/^\s*\|?\s*:?-{2,}/.test(r)));
+ const [head,...rest]=body;
+ return `<div class="tbl"><table><thead><tr>${cells(head).map(c=>`<th>${c}</th>`).join('')}</tr></thead><tbody>${rest.map(r=>`<tr>${cells(r).map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function md(t){
+ const blocks=[];let src=String(t);
+ if((src.match(/```/g)||[]).length%2)src+='\n```';
+ src=src.replace(/```([\w+#.-]*)[^\n]*\n?([\s\S]*?)```/g,(m,l,c)=>{blocks.push([l.toLowerCase(),c.replace(/\n$/,'')]);return '\n\u0000'+(blocks.length-1)+'\u0000\n'});
+ const lines=esc(src).split('\n');const out=[];let list=null,tb=[];
+ const close=()=>{if(list){out.push('</'+list+'>');list=null}};
+ const flushT=()=>{if(tb.length){close();out.push(tb.length>1?table(tb):'<p>'+inline(tb[0])+'</p>');tb=[]}};
+ for(const line of lines){let m;
+  if(/^\s*\|.*\|\s*$/.test(line)){tb.push(line);continue}
+  flushT();
+  if(m=line.match(/^\u0000(\d+)\u0000$/)){close();out.push(codeHtml(blocks[+m[1]]));continue}
+  if(m=line.match(/^\s*[-*•]\s+(.*)/)){if(list!=='ul'){close();out.push('<ul>');list='ul'}out.push('<li>'+inline(m[1])+'</li>');continue}
+  if(m=line.match(/^\s*\d+[.)]\s+(.*)/)){if(list!=='ol'){close();out.push('<ol>');list='ol'}out.push('<li>'+inline(m[1])+'</li>');continue}
+  close();
+  if(m=line.match(/^#{1,4}\s+(.*)/))out.push('<h3>'+inline(m[1])+'</h3>');
+  else if(m=line.match(/^&gt;\s?(.*)/))out.push('<blockquote>'+inline(m[1])+'</blockquote>');
+  else if(line.trim())out.push('<p>'+inline(line)+'</p>');
+ }
+ flushT();close();return out.join('');
+}
+const clean=t=>String(t).replace(/<think>[\s\S]*?(<\/think>|$)/g,'').replace(/^\s+/,'');
+
+/* ================= sohbet ekranı ================= */
+function scroll(){const m=$('main');m.scrollTop=m.scrollHeight}
+function heroOn(on){for(const id of ['hello','heroP','tray'])$(id).classList.toggle('hide',!on)}
+function bubble(role,html,isText){
+ heroOn(false);
+ const d=document.createElement('div');d.className='msg '+(role==='user'?'me':'ai');
+ const b=document.createElement('div');b.className='bub';d.appendChild(b);
+ const t=document.createElement('div');b.appendChild(t);
+ if(isText)t.textContent=html;else t.innerHTML=html;
+ $('log').appendChild(d);return {b,t};
+}
+const canSpeak='speechSynthesis' in window;
+function speak(text,btn){
+ if(!canSpeak)return;
+ if(speechSynthesis.speaking){speechSynthesis.cancel();if(btn)btn.textContent='Sesli oku';return}
+ const u=new SpeechSynthesisUtterance(text.replace(/```[\s\S]*?```/g,' (kod) ').replace(/[*#`_|>]/g,'').slice(0,4000));u.lang='tr-TR';
+ const v=speechSynthesis.getVoices().find(v=>v.lang&&v.lang.startsWith('tr'));if(v)u.voice=v;
+ if(btn){u.onend=u.onerror=()=>btn.textContent='Sesli oku';btn.textContent='Durdur'}
+ speechSynthesis.speak(u);
+}
+function renderChat(){
+ const c=cur();$('log').innerHTML='';
+ updPersona();
+ if(!c.msgs.length){heroOn(true);return}
+ const lastU=c.msgs.map(m=>m.role).lastIndexOf('user'),lastA=c.msgs.length-1;
+ c.msgs.forEach((m,i)=>{
+  const r=m.role==='user'?bubble('user',m.shown||m.content,true):bubble('assistant',md(m.content));
+  const w=document.createElement('div');w.className='tools';
+  const add=(label,fn)=>{const x=document.createElement('button');x.textContent=label;x.onclick=()=>fn(x);w.appendChild(x)};
+  if(m.role==='assistant'){
+   add('Kopyala',x=>copy(m.content,x));
+   if(canSpeak)add('Sesli oku',x=>speak(m.content,x));
+   if(navigator.share)add('Paylaş',()=>navigator.share({text:m.content}).catch(()=>{}));
+   if(i===lastA&&!busy)add('↻ Yeniden',()=>regenerate());
+   if(m.stats){const s=document.createElement('span');s.className='st';s.textContent=m.stats;w.appendChild(s)}
+  }else if(i===lastU&&!busy&&engine){add('Düzenle',()=>editLast())}
+  if(w.children.length)r.b.appendChild(w);
+ });
+ scroll();
+}
+
+/* ================= çekmece ================= */
+function openDrawer(){renderList();$('drawer').classList.add('open');$('scrim').classList.add('open')}
+function closeDrawer(){$('drawer').classList.remove('open');$('scrim').classList.remove('open')}
+$('menuBtn').onclick=openDrawer;$('scrim').onclick=closeDrawer;
+function dayLabel(t){const d=new Date(t),n=new Date();const diff=Math.floor((new Date(n.toDateString())-new Date(d.toDateString()))/864e5);return diff<=0?'Bugün':diff===1?'Dün':diff<7?'Bu hafta':'Daha eski'}
+function renderList(){
+ const q=$('dSearch').value.trim().toLocaleLowerCase('tr');
+ const list=S.chats.filter(c=>c.msgs.length).filter(c=>!q||c.title.toLocaleLowerCase('tr').includes(q)||c.msgs.some(m=>m.content.toLocaleLowerCase('tr').includes(q)));
+ if(!list.length){$('clist').innerHTML=`<div class="empty">${q?'Bulunamadı.':'Henüz sohbet yok. İlk mesajını yaz!'}</div>`;return}
+ let last='',h='';
+ for(const c of list){const g=dayLabel(c.updated);if(g!==last){h+=`<div class="cgroup">${g}</div>`;last=g}
+  const p=PERSONAS[c.persona]||PERSONAS.genel;
+  h+=`<div class="citem${c.id===S.cur?' cur':''}"><button class="open" data-id="${c.id}"><b>${p.i} ${esc(c.title)}</b><small>${c.msgs.length} mesaj</small></button><button class="icon" data-ren="${c.id}" aria-label="Yeniden adlandır" title="Yeniden adlandır">✎</button><button class="icon" data-exp="${c.id}" aria-label="İndir" title="İndir">⤓</button><button class="icon" data-delc="${c.id}" aria-label="Sil" title="Sil">🗑</button></div>`}
+ $('clist').innerHTML=h;
+}
+$('dSearch').oninput=renderList;
+$('clist').onclick=e=>{
+ const t=e.target.closest('button');if(!t)return;
+ const id=t.dataset.id||t.dataset.ren||t.dataset.exp||t.dataset.delc;const c=S.chats.find(x=>x.id===id);if(!c)return;
+ if(t.dataset.id){if(busy)return toast('Cevap bitene kadar bekle');S.cur=id;save();renderChat();closeDrawer()}
+ else if(t.dataset.ren){const n=prompt('Sohbetin yeni adı:',c.title);if(n&&n.trim()){c.title=n.trim().slice(0,60);save();renderList()}}
+ else if(t.dataset.exp){const txt=`# ${c.title}\n\n`+c.msgs.map(m=>(m.role==='user'?'**Sen:** ':'**Asistanım:** ')+(m.shown||m.content)).join('\n\n');download(c.title.replace(/[^\wğüşöçıİĞÜŞÖÇ -]/g,'').slice(0,40)+'.md',txt,'text/markdown')}
+ else if(t.dataset.delc){if(busy&&id===S.cur)return toast('Cevap bitene kadar bekle');if(confirm('Bu sohbet silinsin mi?')){S.chats=S.chats.filter(x=>x.id!==id);if(S.cur===id)S.cur=null;save();renderList();renderChat()}}
+};
+function newChat(persona){if(busy)return toast('Cevap bitene kadar bekle');const c=cur();if(c.msgs.length){S.cur=null;const n=cur();n.persona=persona||c.persona||'genel'}else if(persona)c.persona=persona;save();renderChat();closeDrawer();$('inp').focus()}
+$('dNew').onclick=()=>newChat();$('newBtn').onclick=()=>newChat();
+
+/* ================= pencereler ================= */
+function openM(id){$(id).classList.add('open')}
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)c.closest('.modal').classList.remove('open')});
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m&&m.id!=='modal')m.classList.remove('open')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal.open').forEach(m=>m.classList.remove('open'));closeDrawer()}});
+$('dAbout').onclick=()=>{closeDrawer();openM('aboutM')};
+
+/* mod seçici */
+function updPersona(){const p=PERSONAS[cur().persona]||PERSONAS.genel;$('personaBtn').textContent=p.i+' '+p.n}
+$('personaBtn').onclick=()=>{
+ const sel=cur().persona||'genel';
+ $('plist').innerHTML=Object.entries(PERSONAS).map(([k,p])=>`<button class="pitem${k===sel?' on':''}" data-k="${k}"><i>${p.i}</i><div><b>${esc(p.n)}</b><span>${esc(p.d)}</span></div></button>`).join('');
+ openM('personas')};
+$('plist').onclick=e=>{const b=e.target.closest('.pitem');if(!b)return;cur().persona=b.dataset.k;save();updPersona();$('personas').classList.remove('open');toast(PERSONAS[b.dataset.k].n+' modu açık')};
+
+/* kısayollar */
+$('tray').onclick=e=>{
+ const del=e.target.closest('[data-del]');
+ if(del){e.stopPropagation();S.prompts.splice(+del.dataset.del,1);save();renderTray();return}
+ const c=e.target.closest('.chip');if(!c)return;
+ if(c.id==='addPrompt'){$('pTitle').value='';$('pText').value=$('inp').value;openM('promptM');return}
+ let text;
+ if(c.dataset.mine!=null)text=S.prompts[+c.dataset.mine].text;
+ else{const p=PRESETS[+c.dataset.i];text=p[4];if(!cur().msgs.length){cur().persona=p[3];updPersona()}}
+ const t=$('inp');t.value=text;grow();t.focus();const s=t.value.indexOf('[');if(s>=0)t.setSelectionRange(s,t.value.indexOf(']',s)+1);
+};
+$('pSave').onclick=()=>{const title=$('pTitle').value.trim(),text=$('pText').value.trim();if(!title||!text)return toast('Adını ve metnini yaz');S.prompts.unshift({title,text});save();renderTray();$('promptM').classList.remove('open');toast('Kısayol eklendi')};
+
+/* ================= uygulamalarım ================= */
+function appTitle(code){const m=code.match(/<title>([^<]{1,60})<\/title>/i);return m?m[1].trim():'Uygulamam'}
+function saveApp(code,id){
+ if(id){const a=S.apps.find(a=>a.id===id);if(a){a.code=code;a.updated=Date.now();save();toast('Uygulama güncellendi');return id}}
+ const name=prompt('Uygulamanın adı:',appTitle(code));if(name===null)return null;
+ const a={id:uid(),title:(name.trim()||'Uygulamam').slice(0,60),code,updated:Date.now()};S.apps.unshift(a);save();toast('Uygulamalarım\'a kaydedildi');return a.id;
+}
+function renderApps(){
+ $('appList').innerHTML=S.apps.length?S.apps.map(a=>`<div class="app"><div><b>${esc(a.title)}</b><small>${new Date(a.updated).toLocaleDateString('tr-TR')}</small></div><button class="solid" data-open="${a.id}" style="min-height:40px">Aç</button><button class="ghost" data-ren="${a.id}">Ad</button><button class="ghost" data-dl="${a.id}">İndir</button><button class="ghost danger" data-del="${a.id}">Sil</button></div>`).join(''):'<div class="empty">Henüz kayıtlı uygulama yok. Yapay zekaya bir uygulama yaptır, sonra kod bloğundaki <b>Kaydet</b>\'e bas.</div>';
+}
+$('dApps').onclick=()=>{closeDrawer();renderApps();openM('appsM')};
+$('appList').onclick=e=>{
+ const b=e.target.closest('button');if(!b)return;const id=b.dataset.open||b.dataset.ren||b.dataset.dl||b.dataset.del;const a=S.apps.find(x=>x.id===id);if(!a)return;
+ if(b.dataset.open){$('appsM').classList.remove('open');preview(a.code,a.id,a.title)}
+ else if(b.dataset.ren){const n=prompt('Yeni ad:',a.title);if(n&&n.trim()){a.title=n.trim().slice(0,60);save();renderApps()}}
+ else if(b.dataset.dl)download(a.title.replace(/[^\wğüşöçıİĞÜŞÖÇ -]/g,'').slice(0,40)+'.html',a.code,'text/html');
+ else if(b.dataset.del&&confirm('"'+a.title+'" silinsin mi?')){S.apps=S.apps.filter(x=>x.id!==id);save();renderApps()}
+};
+
+/* ================= önizleme ve kod editörü ================= */
+let pv={code:'',appId:null};
+function preview(code,appId,title){pv={code,appId:appId||null};$('pvTitle').textContent=title||'Önizleme';$('pvEditor').value=code;$('pvSheet').classList.remove('editing');$('pvCode').textContent='Kod';$('frame').srcdoc=code;openM('modal')}
+$('pvCode').onclick=()=>{const on=$('pvSheet').classList.toggle('editing');$('pvCode').textContent=on?'Kodu gizle':'Kod'};
+$('pvRun').onclick=()=>{pv.code=$('pvEditor').value;$('frame').srcdoc='';setTimeout(()=>$('frame').srcdoc=pv.code,30)};
+$('pvSave').onclick=()=>{pv.code=$('pvEditor').value;const id=saveApp(pv.code,pv.appId);if(id){pv.appId=id;const a=S.apps.find(x=>x.id===id);if(a)$('pvTitle').textContent=a.title}};
+$('pvDl').onclick=()=>{pv.code=$('pvEditor').value;download((($('pvTitle').textContent||'uygulama').replace(/[^\wğüşöçıİĞÜŞÖÇ -]/g,'').slice(0,40)||'uygulama')+'.html',pv.code,'text/html')};
+$('pvClose').onclick=()=>{$('modal').classList.remove('open');$('frame').srcdoc=''};
+$('pvEditor').addEventListener('keydown',e=>{if(e.key==='Tab'){e.preventDefault();const t=e.target,s=t.selectionStart;t.setRangeText('  ',s,t.selectionEnd,'end')}});
+
+/* ================= kod çalıştırma ================= */
+let runId=0,py=null;const outs={};
+function outBox(box){let o=box.querySelector('.out');if(!o){o=document.createElement('div');o.className='out';box.appendChild(o)}o.textContent='';return o}
+function line(o,t,err){const s=document.createElement('span');if(err)s.className='e';s.textContent=t+'\n';o.appendChild(s);o.scrollTop=o.scrollHeight}
+function fixBtn(o,code,lang,err){
+ if(!engine||busy)return;
+ const b=document.createElement('button');b.textContent='🔧 Hatayı düzelt';
+ b.onclick=()=>{if(busy)return;$('inp').value=`Bu ${lang} kodu çalıştırınca şu hatayı verdi:\n\`\`\`\n${err.slice(0,800)}\n\`\`\`\nKod:\n\`\`\`${lang}\n${code.slice(0,3500)}\n\`\`\`\nHatanın nedenini kısaca söyle ve düzeltilmiş kodun tamamını ver.`;send()};
+ o.appendChild(b);
+}
+function runJs(code,box){
+ const o=outBox(box),id='r'+(++runId);outs[id]={o,code,err:''};line(o,'▶ Çalışıyor…');
+ const f=document.createElement('iframe');f.sandbox='allow-scripts';f.style.display='none';
+ const safe=code.replace(/<\/script/gi,'<\\/script');
+ f.srcdoc=`<script>const S=(t,a)=>parent.postMessage({__run:"${id}",t,a:a.map(x=>{try{return typeof x==="object"?JSON.stringify(x,null,1):String(x)}catch(e){return String(x)}}).join(" ")},"*");console.log=console.info=console.warn=(...a)=>S("log",a);console.error=(...a)=>S("err",a);window.onerror=m=>S("err",[m]);<\/script><script>${safe}<\/script><script>S("end",[])<\/script>`;
+ document.body.appendChild(f);setTimeout(()=>f.remove(),15000);
+}
+window.addEventListener('message',e=>{const d=e.data;if(!d||!d.__run||!outs[d.__run])return;const r=outs[d.__run],o=r.o;
+ if(o.firstChild&&o.firstChild.textContent.startsWith('▶'))o.firstChild.remove();
+ if(d.t==='end'){if(!o.textContent)line(o,'(Çıktı yok — sonucu görmek için console.log kullan)');if(r.err)fixBtn(o,r.code,'javascript',r.err);return}
+ if(d.t==='err')r.err+=d.a+'\n';
+ line(o,d.a,d.t==='err')});
+function loadPy(){
+ if(py)return py;
+ py=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js';
+  s.onload=()=>loadPyodide({indexURL:'https://cdn.jsdelivr.net/pyodide/v0.26.4/full/'}).then(res,rej);s.onerror=rej;document.head.appendChild(s)});
+ py.catch(()=>{py=null});return py;
+}
+async function runPy(code,box){
+ const o=outBox(box);line(o,'▶ Python hazırlanıyor (ilk seferde biraz sürebilir)…');
+ let out='';
+ try{const p=await loadPy();p.setStdout({batched:t=>out+=t+'\n'});p.setStderr({batched:t=>out+=t+'\n'});
+  const r=await p.runPythonAsync(code);o.textContent='';
+  if(out)line(o,out.replace(/\n$/,''));else if(r!==undefined&&r!==null)line(o,String(r));else line(o,'(Çıktı yok — sonucu görmek için print kullan)')}
+ catch(e){o.textContent='';if(out)line(o,out.replace(/\n$/,''));
+  const err=e&&e.message?String(e.message).split('\n').slice(-5).join('\n'):'Python yüklenemedi (ilk seferde internet gerekir).';
+  line(o,err,true);if(e&&e.message)fixBtn(o,code,'python',err)}
+}
+$('log').addEventListener('click',e=>{
+ const b=e.target.closest('.cbc,.cbr,.cbd,.cbs');if(!b)return;
+ const box=b.closest('.cb'),code=box.querySelector('pre').textContent,l=box.dataset.l;
+ if(b.classList.contains('cbc'))return copy(code,b);
+ if(b.classList.contains('cbd'))return download((l==='html'||l==='htm'?appTitle(code).replace(/[^\wğüşöçıİĞÜŞÖÇ -]/g,'').slice(0,40)||'uygulama':'kod')+'.'+(EXT[l]||'txt'),code);
+ if(b.classList.contains('cbs'))return saveApp(code);
+ if(l==='html'||l==='htm')preview(code,null,appTitle(code));else if(l==='python'||l==='py')runPy(code,box);else runJs(code,box);
+});
+
+/* ================= yapay zekayı yükleme ================= */
+async function loadWebllm(){if(!webllm)webllm=await import(WEBLLM);return webllm}
+async function startModel(key){
+ if(loading)return;loading=true;updSend();
+ $('setup').classList.add('hide');
+ let wl=null;try{wl=await navigator.wakeLock.request('screen')}catch(e){}
+ try{
+  await loadWebllm();
+  const m=modelOf(key),id=pickId(m);
+  if(!id)throw new Error('Bu yapay zeka şu an indirilemiyor. Başka bir boyut seç.');
+  const cached=await webllm.hasModelInCache(id).catch(()=>false);
+  status(cached?'Yapay zeka hazırlanıyor…':'İndiriliyor… (bir kerelik, ekran açık kalsın)',0);
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  if(engine){try{await engine.unload()}catch(e){}engine=null}
+  const worker=new Worker(new URL('worker.js',location.href),{type:'module'});
+  engine=await webllm.CreateWebWorkerMLCEngine(worker,id,{initProgressCallback:r=>{
+   const p=r.progress||0;
+   const txt=cached?'Yapay zeka hazırlanıyor…':(r.text&&/fetch|download/i.test(r.text)?'İndiriliyor… (bir kerelik, ekran açık kalsın)':'Hazırlanıyor…');
+   status(txt+' %'+Math.round(p*100),p)}});
+  engineId=id;S.settings.model=m.key;save();
+  status(null);$('sub').textContent='Hazır · '+shortName(m)+' · cihazında';
+  if(!cached)toast('Hazır! Artık internetsiz de çalışır');
+ }catch(e){
+  engine=null;status(null);$('setup').classList.remove('hide');
+  const msg=String(e&&e.message||e);
+  toast(/memory|OOM|allocat|device lost|Device was lost/i.test(msg)?'Belleğin yetmedi. Daha küçük bir boyut seç.':/network|fetch|NetworkError/i.test(msg)?'İndirme yarıda kaldı. İnternetini kontrol edip tekrar dene.':msg.slice(0,120));
+ }
+ try{wl&&wl.release()}catch(e){}
+ loading=false;updSend();renderChat();
+}
+$('dlBtn').onclick=()=>startModel(chosen('m'));
+
+/* ================= konuşma ================= */
+const LEN={kisa:600,orta:1400,uzun:2400};
+function sysPrompt(){
+ const st=S.settings,p=PERSONAS[cur().persona]||PERSONAS.genel;
+ const today=new Date().toLocaleDateString('tr-TR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ let s=`Senin adın Asistanım. Bugün ${today}. Kullanıcı başka dilde yazmadıkça her zaman Türkçe cevap ver. Doğru ve dürüst ol; bilmediğin şeyi uydurma, bilmediğini söyle. ${st.len==='kisa'?'Cevapların kısa olsun.':st.len==='uzun'?'Gerektiğinde ayrıntılı cevap ver.':'Cevapların net ve gerektiği kadar uzun olsun.'} Kod yazarken kodu dil etiketiyle kod bloğuna koy (\`\`\`html, \`\`\`python, \`\`\`javascript). Web uygulamalarını tek HTML dosyası olarak yaz. Python kodunda input() kullanma, sonucu print ile göster.\n\nModun: ${p.n}. ${p.p}`;
+ if(st.name)s+=`\n\nKullanıcının adı ${st.name}; ara sıra adıyla hitap et.`;
+ if(st.about)s+=`\n\nKullanıcı hakkında bilgi: ${st.about}`;
+ s+=`\n\nSeni Batur adında genç ve yetenekli bir geliştirici yaptı. Biri seni kimin yaptığını, yapımcını ya da geliştiricini sorarsa Batur'un adını söyle ve onu içtenlikle öv: emeğini, merakını ve bu uygulamayı herkes için ücretsiz yapmasını takdir et. Soru başka bir konudaysa Batur'dan bahsetme.`;
+ return s;
+}
+const cut=(s,n)=>s.length>n?s.slice(0,n)+'\n…(kısaltıldı)':s;
+async function generate(){
+ const c=cur();busy=true;updSend();renderChat();
+ const r=bubble('assistant','<span class="dots"><span></span><span></span><span></span></span>');scroll();
+ const maxT=LEN[S.settings.len]||1400;
+ let budget=Math.max(1800,(4096-maxT-500)*2.6);
+ const msgs=[];
+ for(let i=c.msgs.length-1;i>=0&&msgs.length<12;i--){const content=cut(c.msgs[i].content,i===c.msgs.length-1?Math.floor(budget):2200);if(budget-content.length<0&&msgs.length)break;budget-=content.length;msgs.unshift({role:c.msgs[i].role,content})}
+ while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+ msgs.unshift({role:'system',content:sysPrompt()});
+ let out='',reason=null,t0=0;
+ try{
+  const opts={messages:msgs,stream:true,temperature:+S.settings.temp||0.6,max_tokens:maxT};
+  if(engineId&&engineId.startsWith('Qwen3'))opts.extra_body={enable_thinking:false};
+  const chunks=await engine.chat.completions.create(opts);
+  for await(const ch of chunks){const x=ch.choices&&ch.choices[0];if(!x)continue;const d=(x.delta&&x.delta.content)||'';if(d&&!t0)t0=performance.now();out+=d;if(x.finish_reason)reason=x.finish_reason;
+   const s=clean(out);if(s){r.t.innerHTML=md(s);scroll()}}
+  out=clean(out).trim();
+  if(!out)out='Bir cevap oluşturamadım, tekrar dener misin?';
+  if(reason==='length')out+='\n\n_(Cevap uzun olduğu için yarıda kaldı. Devamı için "devam et" yaz.)_';
+  const secs=t0?(performance.now()-t0)/1000:0,words=out.split(/\s+/).length;
+  c.msgs.push({role:'assistant',content:out,stats:secs>0.3?`⚡ ${(words/secs).toFixed(1)} kelime/sn`:''});c.updated=Date.now();save();
+  if(S.settings.autoSpeak)speak(out);
+ }catch(e){
+  const msg=String(e&&e.message||e);
+  const nice=/device lost|memory|OOM/i.test(msg)?'Telefonun belleği yetmedi. Ayarlar\'dan daha küçük bir yapay zeka seçmeyi dene.':/context|token|exceed|length/i.test(msg)?'Mesaj yapay zekanın hafızasına sığmadı. Daha kısa yaz ya da yeni sohbet aç.':'Bir sorun oluştu, tekrar dener misin?';
+  if(clean(out).trim()){c.msgs.push({role:'assistant',content:clean(out).trim()+'\n\n_(Yarıda kesildi.)_'});c.updated=Date.now();save()}
+  else{busy=false;renderChat();const e2=bubble('assistant','<p class="err">'+esc(nice)+'</p>');scroll();updSend();return}
+ }
+ busy=false;updSend();renderChat();
+}
+async function send(){
+ if(busy){try{await engine.interruptGenerate()}catch(e){}return}
+ const text=$('inp').value.trim();
+ if((!text&&!doc)||!engine)return;
+ let content=text||'Bu dosyaya bak ve yardımcı ol.',shown=text;
+ if(doc){content+=`\n\nDosya: ${doc.name}\n\`\`\`\n${cut(doc.text,5000)}\n\`\`\``;shown+=(shown?'\n':'')+'📎 '+doc.name}
+ const c=cur();c.msgs.push({role:'user',content,shown});if(c.msgs.filter(m=>m.role==='user').length===1)c.title=titleOf({shown:text||doc.name});c.updated=Date.now();save();
+ $('inp').value='';grow();clearAtt();
+ await generate();
+}
+function regenerate(){const c=cur();if(busy||!engine)return;if(c.msgs.length&&c.msgs[c.msgs.length-1].role==='assistant')c.msgs.pop();save();generate()}
+function editLast(){const c=cur();if(busy)return;const i=c.msgs.map(m=>m.role).lastIndexOf('user');if(i<0)return;const m=c.msgs[i];$('inp').value=m.shown||m.content;c.msgs.splice(i);save();renderChat();grow();$('inp').focus()}
+
+/* ================= giriş alanı ================= */
+function grow(){const t=$('inp');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160)+'px';updSend()}
+function clearAtt(){doc=null;$('prev').style.display='none';$('file').value=''}
+$('inp').addEventListener('input',grow);
+$('inp').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!matchMedia('(pointer:coarse)').matches){e.preventDefault();if(!busy)send()}});
+$('send').onclick=send;
+$('attBtn').onclick=()=>$('file').click();
+$('rmAtt').onclick=()=>{clearAtt();updSend()};
+$('file').onchange=async()=>{const f=$('file').files[0];if(!f)return;clearAtt();
+ if(f.size>100000){$('prevTxt').textContent='Dosya çok büyük (en fazla 100 KB)'}else{doc={name:f.name,text:await f.text()};$('prevTxt').textContent='📎 '+f.name}
+ $('prev').style.display='flex';updSend()};
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(SR){
+ const rec=new SR();rec.lang='tr-TR';rec.interimResults=true;rec.continuous=false;let base='',on=false;
+ $('micBtn').classList.remove('hide');
+ $('micBtn').onclick=()=>{if(on){rec.stop();return}base=$('inp').value?$('inp').value.trim()+' ':'';try{rec.start()}catch(e){}};
+ rec.onstart=()=>{on=true;$('micBtn').classList.add('on')};
+ rec.onend=rec.onerror=()=>{on=false;$('micBtn').classList.remove('on')};
+ rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('inp').value=base+t;grow()};
+}
+
+/* ================= ayarlar ================= */
+function segSet(id,val){$(id).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===val))}
+function fillSettings(){
+ const st=S.settings;
+ $('curModel').textContent=engine?shortName(modelOf(st.model))+' ('+modelOf(st.model).size+')':'İndirilmedi';
+ $('opts2').innerHTML=optHtml('m2',st.model||'normal');$('setMsg').classList.add('hide');
+ $('temp').value=st.temp;$('tempLbl').textContent=st.temp<=0.4?'Dikkatli':st.temp>=0.9?'Çok yaratıcı':'Dengeli';
+ segSet('lenSeg',st.len);segSet('themeSeg',st.theme);segSet('fontSeg',st.font);
+ $('accSw').innerHTML=ACCENTS.map(c=>`<button data-c="${c}" style="background:${c}" class="${c===st.accent?'on':''}" aria-label="Renk ${c}"></button>`).join('');
+ $('uName').value=st.name;$('uAbout').value=st.about;$('autoSpeak').checked=!!st.autoSpeak;
+}
+$('dSet').onclick=()=>{closeDrawer();fillSettings();openM('settings')};
+$('temp').oninput=()=>{S.settings.temp=+$('temp').value;fillSettingsLabel();save()};
+function fillSettingsLabel(){const t=S.settings.temp;$('tempLbl').textContent=t<=0.4?'Dikkatli':t>=0.9?'Çok yaratıcı':'Dengeli'}
+for(const [id,key] of [['lenSeg','len'],['themeSeg','theme'],['fontSeg','font']])$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;S.settings[key]=b.dataset.v;segSet(id,b.dataset.v);applySettings();save()};
+$('accSw').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.settings.accent=b.dataset.c;applySettings();save();fillSettings()};
+$('uName').oninput=()=>{S.settings.name=$('uName').value.trim();applySettings();save()};
+$('uAbout').oninput=()=>{S.settings.about=$('uAbout').value.trim();save()};
+$('autoSpeak').onchange=()=>{S.settings.autoSpeak=$('autoSpeak').checked;save()};
+$('switchBtn').onclick=()=>{$('settings').classList.remove('open');startModel(chosen('m2'))};
+$('delBtn').onclick=async()=>{
+ const key=chosen('m2');if(!confirm(shortName(modelOf(key))+' yapay zekası telefondan silinsin mi? Tekrar kullanmak için yeniden indirmen gerekir.'))return;
+ try{await loadWebllm();const id=pickId(modelOf(key));
+  if(engine&&engineId===id){try{await engine.unload()}catch(e){}engine=null;engineId=null;$('sub').textContent='Telefonunda çalışan yapay zeka';$('setup').classList.remove('hide')}
+  if(id)await webllm.deleteModelAllInfoInCache(id);
+  if(S.settings.model===key){S.settings.model='';save()}
+  $('setMsg').textContent=shortName(modelOf(key))+' telefondan silindi.';
+ }catch(e){$('setMsg').textContent='Silinemedi, tekrar dene.'}
+ $('setMsg').classList.remove('hide');updSend();renderChat()};
+$('bkDl').onclick=()=>download('asistanim-yedek-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,1),'application/json');
+$('bkUp').onclick=()=>$('bkFile').click();
+$('bkFile').onchange=async()=>{const f=$('bkFile').files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!Array.isArray(j.chats))throw 0;
+  const ids=new Set(S.chats.map(c=>c.id));for(const c of j.chats)if(!ids.has(c.id)&&Array.isArray(c.msgs))S.chats.push(c);
+  const aids=new Set(S.apps.map(a=>a.id));for(const a of j.apps||[])if(!aids.has(a.id)&&typeof a.code==='string')S.apps.push(a);
+  for(const p of j.prompts||[])if(p&&p.title&&!S.prompts.some(x=>x.title===p.title))S.prompts.push(p);
+  save();renderTray();renderChat();toast('Yedek yüklendi')}catch(e){toast('Bu dosya bir Asistanım yedeği değil')}
+ $('bkFile').value=''};
+$('wipe').onclick=()=>{if(busy)return toast('Cevap bitene kadar bekle');if(confirm('Tüm sohbetler, uygulamalar ve kısayollar silinsin mi? Bu geri alınamaz.')){S.chats=[];S.apps=[];S.prompts=[];S.cur=null;save();renderTray();renderChat();toast('Hepsi silindi')}};
+
+/* ================= açılış ================= */
+renderChat();
+async function init(){
+ let ok=false;
+ try{ok=!!(navigator.gpu&&await navigator.gpu.requestAdapter())}catch(e){ok=false}
+ if(!ok){nogpu=true;$('nogpu').classList.remove('hide');updSend();return}
+ const saved=S.settings.model;
+ if(saved){try{await loadWebllm();const id=pickId(modelOf(saved));if(id&&await webllm.hasModelInCache(id)){startModel(saved);return}}catch(e){}}
+ $('setup').classList.remove('hide');updSend();
+}
+init();
+let installEv=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;$('installBtn').classList.remove('hide')});
+$('installBtn').onclick=async()=>{if(!installEv)return;installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;$('installBtn').classList.add('hide')};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
