@@ -1,7 +1,7 @@
 // Servis çalışanı: uygulamanın yüklenebilmesini ve internetsiz açılabilmesini sağlar.
 // Yapay zeka modelinin kendisi WebLLM tarafından ayrıca saklanır.
-const CACHE = "asistanim-v3";
-const SHELL = ["./", "index.html", "worker.js", "gizlilik.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "asistanim-v4";
+const SHELL = ["./", "index.html", "worker.js", "gizlilik.html", "manifest.webmanifest", "logo192.png", "logo512.png"];
 const CDN = ["cdn.jsdelivr.net", "fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", e => {
